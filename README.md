@@ -23,7 +23,15 @@ Front-end da plataforma NectOne (organização e descoberta de eventos e comunid
 
 ```
 src/
-  app/            # App Router do Next.js: layout.tsx, page.tsx, not-found.tsx — 1 pasta/arquivo por rota
+  app/
+    page.tsx      # rota raiz "/" (fica direto em app/, não dentro de pages/)
+    layout.tsx    # layout raiz
+    not-found.tsx # 404 global
+    pages/        # todas as outras páginas do produto, 1 pasta por página
+      <feature>/
+        <pagina>/
+          page.tsx              # entrada da rota — Suspense + import lazy do conteúdo
+          <Pagina>PageContent.tsx  # implementação de verdade da página ("use client")
   api/            # cliente HTTP (axios) com interceptor de token
   components/
     ui/           # componentes de UI reutilizáveis e sem estado de negócio (Button, Input, etc)
@@ -37,7 +45,7 @@ src/
 
 Componentes de `ui/` são genéricos e reutilizáveis entre páginas; componentes específicos de uma feature devem viver dentro da própria página ou em uma subpasta de `components/` nomeada pela feature conforme o produto crescer.
 
-Novas rotas seguem o padrão de pastas do App Router (ex: `src/app/login/page.tsx` vira a rota `/login`). Para navegação entre páginas, usar `next/navigation` (`useRouter`, `usePathname`, `redirect`, etc.) e o componente `<Link>` de `next/link` — não usar `react-router-dom`, que não faz mais parte do projeto.
+**Convenção de páginas (igual ao Gestor360):** a rota raiz (`/`) é a única que fica direto em `src/app/page.tsx`. Todas as demais páginas do produto ficam em `src/app/pages/<feature>/<pagina>/page.tsx` — isso significa que a URL de cada uma vem com o prefixo `/pages/...` (ex: a tela de login fica em `src/app/pages/autenticacao/login/page.tsx` e responde em `/pages/autenticacao/login`). Dentro de cada pasta de página, o `page.tsx` é só a casca (`Suspense` + `React.lazy` do conteúdo); a implementação de verdade (estado, formulário, chamadas de API) vive num componente `"use client"` separado, ex: `LoginPageContent.tsx`, ao lado do `page.tsx`. Para navegação entre páginas, usar `next/navigation` (`useRouter`, `usePathname`, `redirect`, etc.) e o componente `<Link>` de `next/link` — não usar `react-router-dom`, que não faz mais parte do projeto.
 
 ## Como rodar localmente
 
