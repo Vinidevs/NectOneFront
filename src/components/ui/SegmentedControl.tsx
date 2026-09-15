@@ -1,0 +1,75 @@
+'use client'
+
+import { useState } from 'react'
+import { cn } from '@/lib/cn'
+
+export interface SegmentedControlOption {
+  label: string
+  value: string
+}
+
+export interface SegmentedControlProps {
+  options: [SegmentedControlOption, SegmentedControlOption]
+  defaultValue?: string
+  value?: string
+  onChange?: (value: string) => void
+  className?: string
+}
+
+export function SegmentedControl({
+  options,
+  defaultValue,
+  value: controlledValue,
+  onChange,
+  className,
+}: SegmentedControlProps) {
+  const [internalValue, setInternalValue] = useState(defaultValue || options[0].value)
+
+  const isControlled = controlledValue !== undefined
+  const currentValue = isControlled ? controlledValue : internalValue
+
+  const handleSelect = (selectedValue: string) => {
+    if (!isControlled) {
+      setInternalValue(selectedValue)
+    }
+    onChange?.(selectedValue)
+  }
+
+  const selectedIndex = options.findIndex((option) => option.value === currentValue)
+
+  return (
+    <div
+      className={cn(
+        'relative flex w-full rounded-full border border-slate-800 bg-slate-900/80 p-1 backdrop-blur-sm select-none',
+        className
+      )}
+    >
+      {/* Indicador de Seleção Visual (Pill com transição) */}
+      <div
+        className="absolute bottom-1 top-1 w-[calc(50%-4px)] rounded-full bg-violet-600 shadow-md transition-all duration-200 ease-out"
+        style={{
+          left: selectedIndex === 1 ? 'calc(50% + 2px)' : '4px',
+        }}
+      />
+
+      {/* Opções Clicáveis */}
+      {options.map((option) => {
+        const isSelected = option.value === currentValue
+
+        return (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => handleSelect(option.value)}
+            className={cn(
+              'relative z-10 flex-1 rounded-full py-1.5 text-center text-sm font-medium transition-colors duration-150 focus:outline-none',
+              isSelected ? 'text-white font-semibold' : 'text-slate-400 hover:text-slate-200'
+            )}
+          >
+            {option.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
