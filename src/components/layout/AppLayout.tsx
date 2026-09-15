@@ -1,3 +1,4 @@
+'use client'
 import { CalendarDays } from 'lucide-react'
 import type { ReactNode } from 'react'
 
