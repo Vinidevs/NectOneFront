@@ -6,13 +6,14 @@ import { Checkbox } from '@/components/ui/Checkbox'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 
 interface Step3Props {
-  formData: { accountType: string; acceptedTerms: boolean }
+  formData: { role: string; acceptedTerms: boolean }
   onChange: (field: string, value: string | boolean) => void
   onSubmit: () => void
   onBack: () => void
+  isSubmitting?: boolean
 }
 
-export function Step3Terms({ formData, onChange, onSubmit, onBack }: Step3Props) {
+export function Step3Terms({ formData, onChange, onSubmit, onBack, isSubmitting }: Step3Props) {
   // O erro dos termos agora vive apenas aqui
   const [error, setError] = useState('')
 
@@ -39,11 +40,11 @@ export function Step3Terms({ formData, onChange, onSubmit, onBack }: Step3Props)
         <label className="text-sm font-medium text-slate-300">Eu quero</label>
         <SegmentedControl
           options={[
-            { label: 'Participar de eventos', value: 'participant' },
-            { label: 'Organizar eventos', value: 'organizer' },
+            { label: 'Participar de eventos', value: 'participante' },
+            { label: 'Organizar eventos', value: 'organizador' },
           ]}
-          value={formData.accountType}
-          onChange={(value) => onChange('accountType', value)}
+          value={formData.role}
+          onChange={(value) => onChange('role', value)}
         />
       </div>
 
@@ -67,10 +68,10 @@ export function Step3Terms({ formData, onChange, onSubmit, onBack }: Step3Props)
       />
 
       <div className="flex gap-3 mt-2">
-        <Button type="button" variant="secondary" onClick={onBack}>
+        <Button type="button" variant="secondary" onClick={onBack} disabled={isSubmitting}>
           Voltar
         </Button>
-        <Button type="submit" variant="gradient" className="flex-1">
+        <Button type="submit" variant="gradient" className="flex-1" isLoading={isSubmitting}>
           Finalizar Cadastro
         </Button>
       </div>

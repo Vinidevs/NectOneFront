@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import axios from 'axios'
+import { http } from '@/api/http'
 import { StepProgress } from '@/components/ui/StepProgress'
 import { useToast } from '@/components/ui/ToastProvider'
 
@@ -12,6 +14,7 @@ import { Step3Terms } from '@/components/auth/Step3Terms'
 export default function Home() {
   const { addToast } = useToast()
   const [step, setStep] = useState(1)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   // O "Cérebro" global que guarda os dados das 3 etapas
   const [formData, setFormData] = useState({
@@ -19,17 +22,39 @@ export default function Home() {
     email: '',
     password: '',
     confirmPassword: '',
-    accountType: 'participant',
+    role: 'participante',
     acceptedTerms: false,
   })
 
-  const handleFinishRegistration = () => {
-    // Aqui você enviaria os dados (formData) para o backend no futuro
-    addToast({
-      type: 'success',
-      title: 'Cadastro Concluído!',
-      description: 'Sua conta NectOne foi criada com sucesso.',
-    })
+  const handleFinishRegistration = async () => {
+    setIsSubmitting(true)
+
+    try {
+      await http.post('/auth/register', {
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+        role: formData.role,
+      })
+
+      addToast({
+        type: 'success',
+        title: 'Cadastro Concluído!',
+        description: 'Sua conta NectOne foi criada com sucesso.',
+      })
+    } catch (error) {
+      const message = axios.isAxiosError(error)
+        ? (error.response?.data?.message as string | undefined)
+        : undefined
+
+      addToast({
+        type: 'error',
+        title: 'Não foi possível concluir o cadastro',
+        description: message ?? 'Tente novamente em instantes.',
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -56,11 +81,12 @@ export default function Home() {
       )}
 
       {step === 3 && (
-        <Step3Terms 
-          formData={{ accountType: formData.accountType, acceptedTerms: formData.acceptedTerms }}
+        <Step3Terms
+          formData={{ role: formData.role, acceptedTerms: formData.acceptedTerms }}
           onChange={(field, value) => setFormData({ ...formData, [field]: value })}
           onSubmit={handleFinishRegistration}
           onBack={() => setStep(2)}
+          isSubmitting={isSubmitting}
         />
       )}
     </section>
