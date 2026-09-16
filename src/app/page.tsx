@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import axios from 'axios'
-import { http } from '@/api/http'
+import { registerUser } from '@/api/auth'
 import { StepProgress } from '@/components/ui/StepProgress'
 import { useToast } from '@/components/ui/ToastProvider'
 
@@ -30,7 +30,7 @@ export default function Home() {
     setIsSubmitting(true)
 
     try {
-      await http.post('/auth/register', {
+      await registerUser({
         name: formData.name,
         email: formData.email,
         password: formData.password,
