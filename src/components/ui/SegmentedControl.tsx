@@ -62,7 +62,7 @@ export function SegmentedControl({
             type="button"
             onClick={() => handleSelect(option.value)}
             className={cn(
-              'relative z-10 flex-1 rounded-full py-1.5 text-center text-sm font-medium transition-colors duration-150 focus:outline-none',
+              'relative z-10 flex-1 cursor-pointer rounded-full py-1.5 text-center text-sm font-medium transition-colors duration-150 focus:outline-none',
               isSelected ? 'text-white font-semibold' : 'text-slate-400 hover:text-slate-200'
             )}
           >

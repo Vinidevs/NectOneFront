@@ -61,7 +61,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
       <button
         type="button"
         onClick={() => onDismiss(id)}
-        className="text-slate-400 hover:text-slate-200 transition-colors p-0.5"
+        className="cursor-pointer text-slate-400 hover:text-slate-200 transition-colors p-0.5"
       >
         <X className="size-4" />
       </button>

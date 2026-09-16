@@ -40,6 +40,8 @@ export function Step2Password({ formData, onChange, onNext, onBack }: Step2Props
       </div>
 
       <PasswordField
+        id="password"
+        name="password"
         label="Sua Senha"
         placeholder="No mínimo 8 caracteres"
         value={formData.password}
@@ -50,6 +52,8 @@ export function Step2Password({ formData, onChange, onNext, onBack }: Step2Props
       />
 
       <PasswordField
+        id="confirmPassword"
+        name="confirmPassword"
         label="Confirmar Senha"
         placeholder="Repita sua senha"
         value={formData.confirmPassword}

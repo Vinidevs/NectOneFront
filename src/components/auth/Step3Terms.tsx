@@ -36,11 +36,11 @@ export function Step3Terms({ formData, onChange, onSubmit, onBack }: Step3Props)
       </div>
 
       <div className="flex flex-col gap-2">
-        <label className="text-sm font-medium text-slate-300">Tipo de Conta</label>
+        <label className="text-sm font-medium text-slate-300">Eu quero</label>
         <SegmentedControl
           options={[
-            { label: 'Pessoa Física', value: 'personal' },
-            { label: 'Pessoa Jurídica', value: 'company' },
+            { label: 'Participar de eventos', value: 'participant' },
+            { label: 'Organizar eventos', value: 'organizer' },
           ]}
           value={formData.accountType}
           onChange={(value) => onChange('accountType', value)}

@@ -19,7 +19,7 @@ export default function Home() {
     email: '',
     password: '',
     confirmPassword: '',
-    accountType: 'personal',
+    accountType: 'participant',
     acceptedTerms: false,
   })
 
