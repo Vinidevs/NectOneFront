@@ -19,3 +19,17 @@ export interface RegisterResponse {
 export function registerUser(payload: RegisterPayload) {
   return http.post<RegisterResponse>('/auth/register', payload)
 }
+
+export interface LoginPayload {
+  email: string
+  password: string
+}
+
+export interface LoginResponse {
+  token: string
+  user: RegisterResponse
+}
+
+export function loginUser(payload: LoginPayload) {
+  return http.post<LoginResponse>('/auth/login', payload)
+}

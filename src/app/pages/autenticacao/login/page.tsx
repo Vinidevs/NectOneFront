@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import axios from 'axios'
 import Link from 'next/link'
+import { loginUser } from '@/api/auth'
 import { Card } from '@/components/ui/Card'
 import { TextField } from '@/components/ui/TextField'
 import { PasswordField } from '@/components/ui/PasswordField'
@@ -12,16 +14,35 @@ export default function LoginPage() {
   const { addToast } = useToast()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
+    setIsSubmitting(true)
 
-    // O back-end de login ainda não existe (só /auth/register está pronto).
-    addToast({
-      type: 'info',
-      title: 'Login ainda não conectado',
-      description: 'A autenticação de verdade entra quando o back de login estiver pronto.',
-    })
+    try {
+      const { data } = await loginUser({ email, password })
+
+      window.localStorage.setItem('nectone:token', data.token)
+
+      addToast({
+        type: 'success',
+        title: 'Login realizado',
+        description: `Bem-vindo(a) de volta, ${data.user.name}.`,
+      })
+    } catch (error) {
+      const message = axios.isAxiosError(error)
+        ? (error.response?.data?.message as string | undefined)
+        : undefined
+
+      addToast({
+        type: 'error',
+        title: 'Não foi possível entrar',
+        description: message ?? 'Verifique seus dados e tente novamente.',
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -62,7 +83,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <Button type="submit" variant="gradient" className="mt-2 w-full">
+          <Button type="submit" variant="gradient" className="mt-2 w-full" isLoading={isSubmitting}>
             Entrar
           </Button>
         </form>
