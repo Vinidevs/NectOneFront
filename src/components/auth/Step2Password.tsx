@@ -64,7 +64,7 @@ export function Step2Password({ formData, onChange, onNext, onBack }: Step2Props
         error={error}
       />
 
-      <div className="flex gap-3 mt-2">
+      <div className="mt-2 flex gap-3">
         <Button type="button" variant="secondary" onClick={onBack}>
           Voltar
         </Button>

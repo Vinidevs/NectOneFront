@@ -1,87 +1,114 @@
 'use client'
 
 import { useState } from 'react'
+import axios from 'axios'
 import Link from 'next/link'
-import { AuthLayout } from '@/components/layout/AuthLayout'
+import { useRouter } from 'next/navigation'
+import { ChevronLeft } from 'lucide-react'
+import { registerUser } from '@/api/auth'
+import { StepProgress } from '@/components/ui/StepProgress'
+import { useToast } from '@/components/ui/ToastProvider'
+
+import { Step1PersonalData } from '@/components/auth/Step1PersonalData'
+import { Step2Password } from '@/components/auth/Step2Password'
+import { Step3Terms } from '@/components/auth/Step3Terms'
+
 import { Card } from '@/components/ui/Card'
-import { TextField } from '@/components/ui/TextField'
-import { Button } from '@/components/ui/Button'
 
 export default function RegisterPage() {
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
+  const router = useRouter()
+  const { addToast } = useToast()
+  const [step, setStep] = useState(1)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleRegister = (e: React.FormEvent) => {
-    e.preventDefault()
-    // A integração com a API de cadastro será feita posteriormente
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+    role: 'participante',
+    acceptedTerms: false,
+  })
+
+  const handleFinishRegistration = async () => {
+    setIsSubmitting(true)
+
+    try {
+      await registerUser({
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+        role: formData.role,
+      })
+
+      addToast({
+        type: 'success',
+        title: 'Cadastro concluído',
+        description: 'Sua conta NectOne foi criada com sucesso.',
+      })
+
+      router.push('/pages/autenticacao/login')
+    } catch (error) {
+      const message = axios.isAxiosError(error)
+        ? (error.response?.data?.message as string | undefined)
+        : undefined
+
+      addToast({
+        type: 'error',
+        title: 'Não foi possível concluir o cadastro',
+        description: message ?? 'Tente novamente em instantes.',
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
-    <AuthLayout>
-      <Card className="p-8">
-        <div className="flex flex-col gap-6">
-          <div>
-            <h1 className="text-2xl font-bold text-white">Criar uma conta</h1>
-            <p className="mt-1 text-sm text-slate-400">
-              Preencha os dados abaixo para se cadastrar na NectOne.
-            </p>
-          </div>
+    <Card>
+      <div className="flex flex-col gap-6">
+        <Link
+          href="/pages/autenticacao/login"
+          className="inline-flex items-center gap-1 text-sm text-violet-400 transition-colors hover:text-violet-300"
+        >
+          <ChevronLeft className="size-4" />
+          Voltar para o login
+        </Link>
 
-          <form onSubmit={handleRegister} className="flex flex-col gap-4">
-            <TextField
-              label="Nome Completo"
-              type="text"
-              placeholder="Digite seu nome"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
+        <StepProgress currentStep={step} totalSteps={3} />
+
+        {/* key={step} garante que a transição rode de novo a cada troca de etapa */}
+        <div
+          key={step}
+          className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-4 duration-300"
+        >
+          {step === 1 && (
+            <Step1PersonalData
+              formData={{ name: formData.name, email: formData.email }}
+              onChange={(field, value) => setFormData({ ...formData, [field]: value })}
+              onNext={() => setStep(2)}
             />
+          )}
 
-            <TextField
-              label="E-mail"
-              type="email"
-              placeholder="Seu melhor e-mail"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
+          {step === 2 && (
+            <Step2Password
+              formData={{ password: formData.password, confirmPassword: formData.confirmPassword }}
+              onChange={(field, value) => setFormData({ ...formData, [field]: value })}
+              onNext={() => setStep(3)}
+              onBack={() => setStep(1)}
             />
+          )}
 
-            <TextField
-              label="Senha"
-              type="password"
-              placeholder="Crie uma senha forte"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
+          {step === 3 && (
+            <Step3Terms
+              formData={{ role: formData.role, acceptedTerms: formData.acceptedTerms }}
+              onChange={(field, value) => setFormData({ ...formData, [field]: value })}
+              onSubmit={handleFinishRegistration}
+              onBack={() => setStep(2)}
+              isSubmitting={isSubmitting}
             />
-
-            <TextField
-              label="Confirmar Senha"
-              type="password"
-              placeholder="Repita a senha"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-            />
-
-            <Button type="submit" variant="gradient" className="mt-2 w-full">
-              Cadastrar
-            </Button>
-          </form>
-
-          <div className="text-center text-sm text-slate-400 mt-2">
-            Já tem uma conta?{' '}
-            <Link 
-              href="/pages/autenticacao/login" 
-              className="text-violet-400 hover:text-violet-300 font-medium transition-colors"
-            >
-              Faça login
-            </Link>
-          </div>
+          )}
         </div>
-      </Card>
-    </AuthLayout>
+      </div>
+    </Card>
   )
 }

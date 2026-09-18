@@ -67,7 +67,7 @@ export function Step3Terms({ formData, onChange, onSubmit, onBack, isSubmitting 
         }
       />
 
-      <div className="flex gap-3 mt-2">
+      <div className="mt-2 flex gap-3">
         <Button type="button" variant="secondary" onClick={onBack} disabled={isSubmitting}>
           Voltar
         </Button>
