@@ -1,8 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import axios from 'axios'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { forgotPassword } from '@/api/auth'
 import { Card } from '@/components/ui/Card'
 import { TextField } from '@/components/ui/TextField'
 import { Button } from '@/components/ui/Button'
@@ -12,18 +14,35 @@ export default function ForgotPasswordPage() {
   const router = useRouter()
   const { addToast } = useToast()
   const [email, setEmail] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleSendRecoveryEmail = (e: React.FormEvent) => {
+  const handleSendRecoveryEmail = async (e: React.FormEvent) => {
     e.preventDefault()
+    setIsSubmitting(true)
 
-    // A integração de envio real será feita quando /auth/forgot-password existir.
-    addToast({
-      type: 'success',
-      title: 'Link de redefinição enviado',
-      description: `Enviamos as instruções para ${email}.`,
-    })
+    try {
+      await forgotPassword({ email })
 
-    router.push(`/pages/autenticacao/verificar-email?email=${encodeURIComponent(email)}`)
+      addToast({
+        type: 'success',
+        title: 'Link de redefinição enviado',
+        description: `Se ${email} estiver cadastrado, você receberá as instruções em breve.`,
+      })
+
+      router.push(`/pages/autenticacao/verificar-email?email=${encodeURIComponent(email)}`)
+    } catch (error) {
+      const message = axios.isAxiosError(error)
+        ? (error.response?.data?.message as string | undefined)
+        : undefined
+
+      addToast({
+        type: 'error',
+        title: 'Não foi possível enviar o e-mail',
+        description: message ?? 'Verifique o e-mail informado e tente novamente.',
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -46,7 +65,7 @@ export default function ForgotPasswordPage() {
             required
           />
 
-          <Button type="submit" variant="gradient" className="mt-2 w-full">
+          <Button type="submit" variant="gradient" className="mt-2 w-full" isLoading={isSubmitting}>
             Enviar instruções
           </Button>
 

@@ -1,21 +1,32 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useState } from 'react'
+import axios from 'axios'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { resetPassword } from '@/api/auth'
 import { Card } from '@/components/ui/Card'
 import { PasswordField } from '@/components/ui/PasswordField'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/ToastProvider'
 
-export default function ResetPasswordPage() {
+function ResetPasswordContent() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { addToast } = useToast()
+  const token = searchParams.get('token') ?? ''
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleResetPassword = (e: React.FormEvent) => {
+  const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    if (!token) {
+      setError('Link inválido ou expirado. Solicite uma nova redefinição de senha.')
+      return
+    }
 
     if (password.length < 8) {
       setError('A senha deve ter no mínimo 8 caracteres.')
@@ -28,13 +39,30 @@ export default function ResetPasswordPage() {
     }
 
     setError('')
-    // A integração para salvar a nova senha será feita quando /auth/reset-password existir.
-    addToast({
-      type: 'success',
-      title: 'Senha redefinida',
-      description: 'Sua senha foi atualizada com sucesso.',
-    })
-    router.push('/pages/autenticacao/login')
+    setIsSubmitting(true)
+
+    try {
+      await resetPassword({ token, password })
+
+      addToast({
+        type: 'success',
+        title: 'Senha redefinida',
+        description: 'Sua senha foi atualizada com sucesso.',
+      })
+      router.push('/pages/autenticacao/login')
+    } catch (err) {
+      const message = axios.isAxiosError(err)
+        ? (err.response?.data?.message as string | undefined)
+        : undefined
+
+      addToast({
+        type: 'error',
+        title: 'Não foi possível redefinir a senha',
+        description: message ?? 'O link pode ter expirado. Solicite uma nova redefinição.',
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -46,6 +74,16 @@ export default function ResetPasswordPage() {
             Sua nova senha deve ser diferente das senhas usadas anteriormente.
           </p>
         </div>
+
+        {!token && (
+          <p className="rounded-lg border border-dashed border-nect-border px-4 py-3 text-xs text-slate-400">
+            Este link não contém um token válido. Volte para{' '}
+            <Link href="/pages/autenticacao/esqueci-senha" className="text-violet-400 hover:text-violet-300">
+              recuperar senha
+            </Link>{' '}
+            e solicite um novo.
+          </p>
+        )}
 
         <form onSubmit={handleResetPassword} className="flex flex-col gap-4">
           <PasswordField
@@ -71,11 +109,19 @@ export default function ResetPasswordPage() {
             required
           />
 
-          <Button type="submit" variant="gradient" className="mt-2 w-full">
+          <Button type="submit" variant="gradient" className="mt-2 w-full" isLoading={isSubmitting}>
             Salvar nova senha
           </Button>
         </form>
       </div>
     </Card>
+  )
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense fallback={null}>
+      <ResetPasswordContent />
+    </Suspense>
   )
 }

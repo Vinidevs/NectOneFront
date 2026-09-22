@@ -1,8 +1,10 @@
 'use client'
 
-import { Suspense } from 'react'
+import { Suspense, useState } from 'react'
+import axios from 'axios'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { forgotPassword } from '@/api/auth'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { StatusIcon } from '@/components/ui/StatusIcon'
@@ -12,13 +14,32 @@ function VerifyEmailContent() {
   const searchParams = useSearchParams()
   const { addToast } = useToast()
   const email = searchParams.get('email') || 'seu e-mail'
+  const [isResending, setIsResending] = useState(false)
 
-  const handleResend = () => {
-    addToast({
-      type: 'success',
-      title: 'E-mail reenviado',
-      description: `Reenviamos o link de redefinição para ${email}.`,
-    })
+  const handleResend = async () => {
+    setIsResending(true)
+
+    try {
+      await forgotPassword({ email })
+
+      addToast({
+        type: 'success',
+        title: 'E-mail reenviado',
+        description: `Reenviamos o link de redefinição para ${email}.`,
+      })
+    } catch (error) {
+      const message = axios.isAxiosError(error)
+        ? (error.response?.data?.message as string | undefined)
+        : undefined
+
+      addToast({
+        type: 'error',
+        title: 'Não foi possível reenviar',
+        description: message ?? 'Tente novamente em instantes.',
+      })
+    } finally {
+      setIsResending(false)
+    }
   }
 
   return (
@@ -34,7 +55,13 @@ function VerifyEmailContent() {
           </p>
         </div>
 
-        <Button type="button" variant="secondary" className="w-full" onClick={handleResend}>
+        <Button
+          type="button"
+          variant="secondary"
+          className="w-full"
+          onClick={handleResend}
+          isLoading={isResending}
+        >
           Reenviar e-mail
         </Button>
 
@@ -43,13 +70,6 @@ function VerifyEmailContent() {
           className="text-sm font-medium text-violet-400 transition-colors hover:text-violet-300"
         >
           Voltar para o login
-        </Link>
-
-        <Link
-          href="/pages/autenticacao/redefinir-senha"
-          className="block w-full rounded-lg border border-dashed border-nect-border px-4 py-3 text-xs text-slate-400 transition-colors hover:border-nect-violet/50 hover:text-slate-300"
-        >
-          Ainda sem e-mail real conectado — clique para simular a abertura do link →
         </Link>
       </div>
     </Card>
