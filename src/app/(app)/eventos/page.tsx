@@ -1,37 +1,108 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import EventCard, { EventData } from '@/components/ui/EventCard'; 
-
-const mockEvents: EventData[] = [
-  { id: '1', titulo: 'Festival Aurora', categoria: 'Shows', local: 'São Paulo, SP', dataHora: '2026-10-12T18:00:00.000Z', precoDisplay: 'R$ 79,90' },
-  { id: '2', titulo: 'Tech Summit 2026', categoria: 'Tecnologia', local: 'São Paulo, SP', dataHora: '2026-10-25T09:00:00.000Z', precoDisplay: 'R$ 350,00' },
-  { id: '3', titulo: 'Feira Gastronômica', categoria: 'Gastronomia', local: 'Fortaleza, CE', dataHora: '2026-10-27T11:00:00.000Z', precoDisplay: 'Gratuito' },
-  { id: '4', titulo: 'Noite de Jazz', categoria: 'Cultura', local: 'Rio de Janeiro, RJ', dataHora: '2026-10-05T20:30:00.000Z', precoDisplay: 'R$ 120,00' },
-  { id: '5', titulo: 'Maratona da Cidade', categoria: 'Esportes', local: 'Fortaleza, CE', dataHora: '2026-11-10T06:00:00.000Z', precoDisplay: 'R$ 95,00' },
-  { id: '6', titulo: 'Expo Design', categoria: 'Cultura', local: 'São Paulo, SP', dataHora: '2026-10-18T14:00:00.000Z', precoDisplay: 'R$ 45,00' }
-];
+import { useState, useEffect, useCallback } from 'react';
+import { Search } from 'lucide-react';
+import EventCard from '@/components/ui/EventCard';
+import { listEvents, type EventData } from '@/api/events';
+import { useToast } from '@/components/ui/ToastProvider';
 
 const categorias = ['Todos', 'Shows', 'Esportes', 'Cultura', 'Tecnologia', 'Gastronomia'];
+const PAGE_SIZE = 9;
+
+function toISODate(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function SkeletonCard() {
+  return (
+    <div className="animate-pulse overflow-hidden rounded-2xl border border-nect-border bg-nect-card">
+      <div className="h-40 bg-white/5" />
+      <div className="space-y-3 p-5">
+        <div className="h-4 w-3/4 rounded bg-white/5" />
+        <div className="h-3 w-1/2 rounded bg-white/5" />
+        <div className="h-3 w-1/3 rounded bg-white/5" />
+      </div>
+    </div>
+  );
+}
 
 export default function EventListingPage() {
+  const { addToast } = useToast();
+
   const [busca, setBusca] = useState('');
+  const [buscaDebounced, setBuscaDebounced] = useState('');
   const [categoriaAtiva, setCategoriaAtiva] = useState('Todos');
   const [localFiltro, setLocalFiltro] = useState('');
   const [dataFiltro, setDataFiltro] = useState('');
 
-  // Filtragem combinada (Busca, Categoria, Local e Data)
-  const eventosFiltrados = useMemo(() => {
-    return mockEvents.filter(evento => {
-      const matchBusca = evento.titulo.toLowerCase().includes(busca.toLowerCase()) || 
-                         evento.categoria.toLowerCase().includes(busca.toLowerCase());
-      
-      const matchCategoria = categoriaAtiva === 'Todos' || evento.categoria === categoriaAtiva;
-      const matchLocal = localFiltro === '' || evento.local === localFiltro;
+  const [eventos, setEventos] = useState<EventData[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [carregando, setCarregando] = useState(true);
+  const [carregandoMais, setCarregandoMais] = useState(false);
 
-      return matchBusca && matchCategoria && matchLocal;
-    });
-  }, [busca, categoriaAtiva, localFiltro]);
+  // Debounce da busca textual para não disparar uma requisição por tecla
+  useEffect(() => {
+    const timer = setTimeout(() => setBuscaDebounced(busca), 400);
+    return () => clearTimeout(timer);
+  }, [busca]);
+
+  const buscarEventos = useCallback(
+    async (targetPage: number, append: boolean) => {
+      if (append) {
+        setCarregandoMais(true);
+      } else {
+        setCarregando(true);
+      }
+
+      let dataInicio: string | undefined;
+      let dataFim: string | undefined;
+
+      if (dataFiltro) {
+        const hoje = new Date();
+        const fim = new Date(hoje);
+        fim.setDate(fim.getDate() + Number(dataFiltro));
+        dataInicio = toISODate(hoje);
+        dataFim = toISODate(fim);
+      }
+
+      try {
+        const { data } = await listEvents({
+          page: targetPage,
+          pageSize: PAGE_SIZE,
+          search: buscaDebounced || undefined,
+          categoria: categoriaAtiva !== 'Todos' ? categoriaAtiva : undefined,
+          local: localFiltro || undefined,
+          dataInicio,
+          dataFim,
+        });
+
+        setEventos((prev) => (append ? [...prev, ...data.data] : data.data));
+        setPage(data.page);
+        setTotalPages(data.totalPages);
+      } catch {
+        addToast({
+          type: 'error',
+          title: 'Erro ao carregar eventos',
+          description: 'Não foi possível buscar os eventos. Tente novamente.',
+        });
+      } finally {
+        setCarregando(false);
+        setCarregandoMais(false);
+      }
+    },
+    [buscaDebounced, categoriaAtiva, localFiltro, dataFiltro, addToast]
+  );
+
+  // Refaz a busca do zero sempre que algum filtro muda
+  useEffect(() => {
+    buscarEventos(1, false);
+  }, [buscarEventos]);
+
+  const carregarMais = () => {
+    if (carregandoMais || page >= totalPages) return;
+    buscarEventos(page + 1, true);
+  };
 
   const limparFiltros = () => {
     setBusca('');
@@ -41,117 +112,141 @@ export default function EventListingPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#111014] text-[#FAFAFC] font-sans">
-      <div className="max-w-6xl mx-auto px-5 pb-20 pt-10 md:pt-14">
-        
-        {/* Hero Section + Filtros */}
-        <section>
-          <h1 className="font-extrabold text-3xl md:text-5xl leading-tight font-display">
-            Conecte-se ao<br/>
-            <span className="text-[#6C4DF6]">que acontece</span> <span className="text-[#FF6B5E]">agora.</span>
-          </h1>
-          <p className="mt-3 text-[#77747F] max-w-lg">
-            Descubra shows, feiras e encontros perto de você.
-          </p>
+    <div className="mx-auto max-w-6xl px-5 pb-16 pt-10 md:pt-14">
 
-          {/* Container da Barra de Pesquisa e Filtros */}
-          <div className="mt-7 rounded-[20px] border border-[#2A2833] bg-[#17161D]/70 p-3 md:p-4 shadow-[0_20px_60px_-30px_rgba(0,0,0,.9)]">
-            <div className="flex flex-col md:flex-row gap-3">
-              
-              {/* Input de Busca Textual */}
-              <div className="flex-1 flex items-center gap-2 rounded-2xl bg-[#111014] border border-[#2A2833] px-4 py-3 focus-within:border-[#6C4DF6] transition">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#77747F" strokeWidth="2">
-                  <circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/>
-                </svg>
-                <input 
-                  type="text"
-                  value={busca}
-                  onChange={(e) => setBusca(e.target.value)}
-                  placeholder="Buscar eventos, artistas, empresas..." 
-                  className="bg-transparent outline-none w-full text-sm text-[#FAFAFC] placeholder:text-[#77747F]"
-                />
-              </div>
+      {/* Hero Section + Filtros */}
+      <section>
+        <h1 className="font-heading text-3xl font-extrabold leading-tight md:text-5xl">
+          Conecte-se ao
+          <br />
+          <span className="text-nect-violet">que acontece</span>{' '}
+          <span className="text-nect-coral">agora.</span>
+        </h1>
+        <p className="mt-3 max-w-lg text-nect-gray">
+          Descubra shows, feiras e encontros perto de você.
+        </p>
 
-              {/* Filtro de Local */}
-              <select 
-                value={localFiltro}
-                onChange={(e) => setLocalFiltro(e.target.value)}
-                className="rounded-2xl bg-[#111014] border border-[#2A2833] px-4 py-3 text-sm text-[#FAFAFC] outline-none focus:border-[#6C4DF6]"
-              >
-                <option value="">Todos os locais</option>
-                <option value="São Paulo, SP">São Paulo, SP</option>
-                <option value="Rio de Janeiro, RJ">Rio de Janeiro, RJ</option>
-                <option value="Fortaleza, CE">Fortaleza, CE</option>
-              </select>
+        {/* Container da Barra de Pesquisa e Filtros */}
+        <div className="mt-7 rounded-[20px] border border-nect-border bg-nect-card/70 p-3 shadow-[0_20px_60px_-30px_rgba(0,0,0,.9)] md:p-4">
+          <div className="flex flex-col gap-3 md:flex-row">
 
-              {/* Filtro de Data */}
-              <select 
-                value={dataFiltro}
-                onChange={(e) => setDataFiltro(e.target.value)}
-                className="rounded-2xl bg-[#111014] border border-[#2A2833] px-4 py-3 text-sm text-[#FAFAFC] outline-none focus:border-[#6C4DF6]"
-              >
-                <option value="">Qualquer data</option>
-                <option value="7">Próximos 7 dias</option>
-                <option value="30">Próximos 30 dias</option>
-              </select>
-
+            {/* Input de Busca Textual (resolvida pelo backend via param search) */}
+            <div className="flex flex-1 items-center gap-2 rounded-2xl border border-nect-border bg-nect-bg px-4 py-3 transition focus-within:border-nect-violet">
+              <Search className="size-[18px] text-nect-gray" strokeWidth={2} />
+              <input
+                type="text"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Buscar eventos, artistas, empresas..."
+                className="w-full bg-transparent text-sm text-nect-white outline-none placeholder:text-nect-gray"
+              />
             </div>
 
-            {/* Chips de Categoria */}
-            <div className="mt-3 flex gap-2 overflow-x-auto scrollbar-none">
-              {categorias.map(cat => (
-                <button
-                  key={cat}
-                  onClick={() => setCategoriaAtiva(cat)}
-                  className={`whitespace-nowrap rounded-full px-4 py-2 text-sm border transition-all ${
-                    categoriaAtiva === cat
-                      ? 'bg-[#6C4DF6] border-[#6C4DF6] text-[#FAFAFC] font-semibold'
-                      : 'border-[#2A2833] text-[#77747F] hover:text-[#FAFAFC]'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
+            {/* Filtro de Local */}
+            <select
+              value={localFiltro}
+              onChange={(e) => setLocalFiltro(e.target.value)}
+              className="cursor-pointer rounded-2xl border border-nect-border bg-nect-bg px-4 py-3 text-sm text-nect-white outline-none focus:border-nect-violet"
+            >
+              <option value="">Todos os locais</option>
+              <option value="São Paulo, SP">São Paulo, SP</option>
+              <option value="Rio de Janeiro, RJ">Rio de Janeiro, RJ</option>
+              <option value="Fortaleza, CE">Fortaleza, CE</option>
+            </select>
 
-        {/* Listagem de Resultados */}
-        <section className="mt-10">
-          <div className="flex items-baseline justify-between mb-5">
-            <h2 className="font-extrabold text-xl font-display">Em alta na sua região</h2>
-            <span className="text-sm text-[#77747F]">
-              {eventosFiltrados.length} evento{eventosFiltrados.length !== 1 ? 's' : ''}
-            </span>
+            {/* Filtro de Data */}
+            <select
+              value={dataFiltro}
+              onChange={(e) => setDataFiltro(e.target.value)}
+              className="cursor-pointer rounded-2xl border border-nect-border bg-nect-bg px-4 py-3 text-sm text-nect-white outline-none focus:border-nect-violet"
+            >
+              <option value="">Qualquer data</option>
+              <option value="7">Próximos 7 dias</option>
+              <option value="30">Próximos 30 dias</option>
+            </select>
+
           </div>
 
-          {eventosFiltrados.length > 0 ? (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {eventosFiltrados.map((evento) => (
-                <EventCard key={evento.id} evento={evento} />
-              ))}
-            </div>
-          ) : (
-            /* Estado Vazio (Empty State) */
-            <div className="text-center py-20">
-              <div className="mx-auto w-14 h-14 rounded-2xl border border-[#2A2833] grid place-items-center text-[#77747F]">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/>
-                </svg>
-              </div>
-              <p className="mt-4 font-extrabold text-lg font-display">Nenhum evento encontrado</p>
-              <p className="text-[#77747F] text-sm mt-1">Tente ajustar a busca ou limpar os filtros.</p>
-              <button 
-                onClick={limparFiltros}
-                className="mt-5 rounded-full border border-[#6C4DF6] text-[#B8A8FF] px-5 py-2 text-sm font-semibold hover:bg-[#6C4DF6] hover:text-[#FAFAFC] transition-colors"
+          {/* Chips de Categoria */}
+          <div className="mt-3 flex gap-2 overflow-x-auto scrollbar-none">
+            {categorias.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setCategoriaAtiva(cat)}
+                className={`cursor-pointer whitespace-nowrap rounded-full border px-4 py-2 text-sm transition-all duration-200 ${
+                  categoriaAtiva === cat
+                    ? 'border-nect-violet bg-nect-violet font-semibold text-nect-white'
+                    : 'border-nect-border text-nect-gray hover:text-nect-white'
+                }`}
               >
-                Limpar filtros
+                {cat}
               </button>
-            </div>
-          )}
-        </section>
+            ))}
+          </div>
+        </div>
+      </section>
 
-      </div>
-    </main>
+      {/* Listagem de Resultados */}
+      <section className="mt-10">
+        <div className="mb-5 flex items-baseline justify-between">
+          <h2 className="font-heading text-xl font-extrabold">Em alta na sua região</h2>
+          {!carregando && (
+            <span className="text-sm text-nect-gray">
+              {eventos.length} evento{eventos.length !== 1 ? 's' : ''}
+            </span>
+          )}
+        </div>
+
+        {carregando ? (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <SkeletonCard key={i} />
+            ))}
+          </div>
+        ) : eventos.length > 0 ? (
+          <>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {eventos.map((evento, index) => (
+                <div
+                  key={evento.id}
+                  className="motion-safe:fill-mode-both motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 duration-500"
+                  style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
+                >
+                  <EventCard evento={evento} />
+                </div>
+              ))}
+            </div>
+
+            {page < totalPages && (
+              <div className="mt-8 flex justify-center">
+                <button
+                  onClick={carregarMais}
+                  disabled={carregandoMais}
+                  className="cursor-pointer rounded-full border border-nect-border px-6 py-2.5 text-sm font-semibold text-nect-white transition-colors duration-200 hover:border-nect-violet disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {carregandoMais ? 'Carregando...' : 'Carregar mais eventos'}
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          /* Estado Vazio (Empty State) */
+          <div className="py-20 text-center">
+            <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-nect-border text-nect-gray">
+              <Search className="size-[22px]" strokeWidth={1.8} />
+            </div>
+            <p className="mt-4 font-heading text-lg font-extrabold">Nenhum evento encontrado</p>
+            <p className="mt-1 text-sm text-nect-gray">Tente ajustar a busca ou limpar os filtros.</p>
+            <button
+              onClick={limparFiltros}
+              className="mt-5 cursor-pointer rounded-full border border-nect-violet px-5 py-2 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white"
+            >
+              Limpar filtros
+            </button>
+          </div>
+        )}
+      </section>
+
+    </div>
   );
 }
