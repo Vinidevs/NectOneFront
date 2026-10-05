@@ -58,3 +58,7 @@ export interface ResetPasswordResponse {
 export function resetPassword(payload: ResetPasswordPayload) {
   return http.post<ResetPasswordResponse>('/auth/reset-password', payload)
 }
+
+export function getMe() {
+  return http.get<RegisterResponse>('/auth/me')
+}
