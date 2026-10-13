@@ -132,6 +132,11 @@ export default function MeusEventosPage() {
                     <span className="rounded-full border border-nect-violet/20 bg-nect-violet/10 px-2.5 py-0.5 text-xs font-medium text-nect-lilac">
                       {evento.categoria}
                     </span>
+                    {evento.status === 'draft' && (
+                      <span className="rounded-full border border-nect-coral/30 bg-nect-coral/10 px-2.5 py-0.5 text-xs font-medium text-nect-coral">
+                        Rascunho
+                      </span>
+                    )}
                     <span className="text-xs text-nect-gray">• {evento.local}</span>
                   </div>
                   <h3 className="font-heading text-lg font-extrabold text-nect-white">{evento.titulo}</h3>

@@ -1,12 +1,9 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { EventData as ApiEventData } from '@/api/events';
+import { EventData } from '@/api/events';
 import { routes } from '@/lib/routes'
-
-export interface EventData extends ApiEventData {
-  // Propriedade provisória para o preço (ainda não existe no modelo do backend)
-  precoDisplay?: string;
-}
+import { rotuloPreco } from '@/lib/formatters'
+import { capaBackground } from '@/lib/capa'
 
 interface EventCardProps {
   evento: EventData;
@@ -20,7 +17,7 @@ export default function EventCard({ evento }: EventCardProps) {
   const mes = meses[dataObj.getMonth()];
   const hora = dataObj.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
-  const precoFinal = evento.precoDisplay || 'Gratuito';
+  const precoFinal = rotuloPreco(evento);
 
   return (
     <Link
@@ -32,9 +29,7 @@ export default function EventCard({ evento }: EventCardProps) {
       <div
         className="relative h-40 bg-cover bg-center"
         style={{
-          backgroundImage: evento.imagemCapa
-            ? `url(${evento.imagemCapa})`
-            : 'linear-gradient(135deg, var(--color-nect-violet) 0%, var(--color-nect-lilac) 45%, var(--color-nect-coral) 100%)',
+          backgroundImage: capaBackground(evento.imagemCapa),
         }}
       >
         <span className="absolute left-3 top-3 rounded-full border border-nect-border bg-nect-bg/70 px-3 py-1 text-xs font-semibold text-nect-lilac backdrop-blur">

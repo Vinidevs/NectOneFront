@@ -6,9 +6,14 @@ export interface EventoOrganizador {
   email: string
 }
 
+export type EventStatus = 'published' | 'draft'
+
 /**
  * Formato devolvido pelo backend em GET /events, GET /events/mine, GET /events/:id,
  * POST /events e PUT /events/:id — o Prisma inclui sempre o organizador.
+ *
+ * `local` é a cidade/UF (o que a listagem filtra); `endereco` é o logradouro
+ * completo. `preco` chega como número (o backend converte o Decimal).
  */
 export interface EventData {
   id: string
@@ -17,8 +22,13 @@ export interface EventData {
   categoria: string
   dataHora: string
   local: string
+  endereco: string | null
   capacidade: number | null
   imagemCapa: string | null
+  gratuito: boolean
+  preco: number | null
+  tags: string[]
+  status: EventStatus
   contadorVisualizacoes: number
   organizadorId: string
   organizador: EventoOrganizador
@@ -51,9 +61,17 @@ export interface EventPayload {
   categoria: string
   dataHora: string
   local: string
+  endereco?: string
   capacidade?: number
   imagemCapa?: string
+  gratuito?: boolean
+  preco?: number
+  tags?: string[]
+  status?: EventStatus
 }
+
+/** Erros por campo devolvidos pelo backend quando o Zod recusa o payload. */
+export type EventFieldIssues = Partial<Record<keyof EventPayload, string[]>>
 
 export function listEvents(params: ListEventsParams = {}) {
   return http.get<ListEventsResponse>('/events', { params })

@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import axios from 'axios'
-import { ArrowLeft, Calendar, Eye, MapPin, Pencil, Users } from 'lucide-react'
+import { ArrowLeft, Calendar, Eye, MapPin, Pencil, Ticket, Users } from 'lucide-react'
+import { formatarPreco } from '@/lib/formatters'
+import { capaBackground } from '@/lib/capa'
 import { getEventById, type EventData } from '@/api/events'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { EventStateMessage } from '@/components/eventos/EventStateMessage'
@@ -115,9 +117,7 @@ export default function EventoDetalhePage() {
         <div
           className="h-56 w-full bg-cover bg-center md:h-72"
           style={{
-            backgroundImage: event.imagemCapa
-              ? `url(${event.imagemCapa})`
-              : 'linear-gradient(135deg, var(--color-nect-violet) 0%, var(--color-nect-lilac) 45%, var(--color-nect-coral) 100%)',
+            backgroundImage: capaBackground(event.imagemCapa),
           }}
         />
 
@@ -127,6 +127,12 @@ export default function EventoDetalhePage() {
               <span className="w-fit rounded-full border border-nect-violet/20 bg-nect-violet/10 px-3 py-1 text-xs font-medium text-nect-lilac">
                 {event.categoria}
               </span>
+
+              {event.status === 'draft' && (
+                <span className="w-fit rounded-full border border-nect-coral/30 bg-nect-coral/10 px-3 py-1 text-xs font-medium text-nect-coral">
+                  Rascunho
+                </span>
+              )}
 
               {ehOrganizadorDono && (
                 <Link
@@ -149,9 +155,20 @@ export default function EventoDetalhePage() {
               <Calendar className="size-4 shrink-0 text-nect-violet" />
               <span>{dataFormatada}</span>
             </div>
+            <div className="flex items-start gap-2">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-nect-violet" />
+              <span>
+                {event.local}
+                {event.endereco && (
+                  <span className="block text-xs text-nect-gray">{event.endereco}</span>
+                )}
+              </span>
+            </div>
             <div className="flex items-center gap-2">
-              <MapPin className="size-4 shrink-0 text-nect-violet" />
-              <span>{event.local}</span>
+              <Ticket className="size-4 shrink-0 text-nect-violet" />
+              <span className={event.gratuito ? 'font-semibold text-nect-coral' : undefined}>
+                {event.gratuito || event.preco === null ? 'Gratuito' : formatarPreco(event.preco)}
+              </span>
             </div>
             {event.capacidade !== null && (
               <div className="flex items-center gap-2">
@@ -175,6 +192,19 @@ export default function EventoDetalhePage() {
             <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-nect-white/90">
               {event.descricao}
             </p>
+
+            {event.tags.length > 0 && (
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {event.tags.map((tag) => (
+                  <li
+                    key={tag}
+                    className="rounded-full border border-nect-border px-3 py-1 text-xs text-nect-gray"
+                  >
+                    #{tag}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div className="flex items-center gap-3 border-t border-nect-border pt-5">
