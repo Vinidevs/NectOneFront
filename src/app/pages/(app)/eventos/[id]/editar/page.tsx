@@ -10,6 +10,7 @@ import { getEventById, updateEvent, type EventData } from '@/api/events'
 import { useToast } from '@/components/ui/ToastProvider'
 import { EventForm, type EventFormValues } from '@/components/eventos/EventForm'
 import { EventStateMessage } from '@/components/eventos/EventStateMessage'
+import { routes } from '@/lib/routes'
 
 type LoadStatus = 'loading' | 'not-found' | 'error' | 'ready'
 
@@ -95,7 +96,7 @@ export default function EditarEventoPage() {
         description: 'As alterações foram salvas com sucesso.',
       })
 
-      router.push(`/eventos/${params.id}`)
+      router.push(routes.eventos.detalhe(params.id))
     } catch (error) {
       const message = axios.isAxiosError(error)
         ? (error.response?.data?.message as string | undefined)
@@ -121,7 +122,7 @@ export default function EditarEventoPage() {
         description="Faça login para editar este evento."
       >
         <Link
-          href="/pages/autenticacao/login"
+          href={routes.autenticacao.login}
           className="mt-4 cursor-pointer rounded-full border border-nect-violet px-5 py-2 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white"
         >
           Ir para o login
@@ -137,7 +138,7 @@ export default function EditarEventoPage() {
         description="O evento que você está tentando editar não existe ou foi removido."
       >
         <Link
-          href="/meus-eventos"
+          href={routes.meusEventos}
           className="mt-4 cursor-pointer rounded-full border border-nect-violet px-5 py-2 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white"
         >
           Voltar para meus eventos
@@ -163,7 +164,7 @@ export default function EditarEventoPage() {
         description="Somente o organizador dono deste evento pode editá-lo."
       >
         <Link
-          href={`/eventos/${event.id}`}
+          href={routes.eventos.detalhe(event.id)}
           className="mt-4 cursor-pointer rounded-full border border-nect-violet px-5 py-2 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white"
         >
           Ver o evento
@@ -175,7 +176,7 @@ export default function EditarEventoPage() {
   return (
     <div className="mx-auto max-w-2xl px-5 pb-16 pt-10 md:pt-14">
       <Link
-        href="/meus-eventos"
+        href={routes.meusEventos}
         className="inline-flex cursor-pointer items-center gap-2 text-sm text-nect-gray transition-colors duration-200 hover:text-nect-white"
       >
         <ArrowLeft className="size-4" />

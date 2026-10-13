@@ -33,11 +33,11 @@ export function Step3Terms({ formData, onChange, onSubmit, onBack, isSubmitting 
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       <div>
         <h1 className="text-2xl font-bold text-white">Etapa 3 — Tipo de Conta</h1>
-        <p className="text-sm text-slate-400">Selecione o perfil e aceite os termos.</p>
+        <p className="text-sm text-nect-gray">Selecione o perfil e aceite os termos.</p>
       </div>
 
       <div className="flex flex-col gap-2">
-        <label className="text-sm font-medium text-slate-300">Eu quero</label>
+        <label className="text-sm font-medium text-nect-white">Eu quero</label>
         <SegmentedControl
           options={[
             { label: 'Participar de eventos', value: 'participante' },
@@ -59,7 +59,7 @@ export function Step3Terms({ formData, onChange, onSubmit, onBack, isSubmitting 
         label={
           <>
             Li e aceito os{' '}
-            <a href="#" className="text-violet-400 hover:text-violet-300 underline font-medium">
+            <a href="#" className="text-nect-lilac hover:text-nect-white underline font-medium">
               Termos de Uso
             </a>{' '}
             e a Política de Privacidade.

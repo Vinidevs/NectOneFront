@@ -20,17 +20,17 @@ export function StepProgress({
   return (
     <div className={cn('flex w-full flex-col gap-2', className)}>
       {showLabel && (
-        <div className="flex justify-between text-xs font-medium text-slate-400">
+        <div className="flex justify-between text-xs font-medium text-nect-gray">
           <span>
-            Etapa <strong className="text-violet-400">{currentStep}</strong> de {totalSteps}
+            Etapa <strong className="text-nect-lilac">{currentStep}</strong> de {totalSteps}
           </span>
           <span>{Math.round(percentage)}%</span>
         </div>
       )}
 
-      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-nect-border">
         <div
-          className="h-full rounded-full bg-violet-600 transition-all duration-300 ease-out"
+          className="h-full rounded-full bg-nect-violet transition-all duration-300 ease-out"
           style={{ width: `${percentage}%` }}
         />
       </div>

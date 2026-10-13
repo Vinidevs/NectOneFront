@@ -36,7 +36,7 @@ export function Step2Password({ formData, onChange, onNext, onBack }: Step2Props
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div>
         <h1 className="text-2xl font-bold text-white">Etapa 2 — Criar Senha</h1>
-        <p className="text-sm text-slate-400">Defina uma senha segura para sua conta.</p>
+        <p className="text-sm text-nect-gray">Defina uma senha segura para sua conta.</p>
       </div>
 
       <PasswordField

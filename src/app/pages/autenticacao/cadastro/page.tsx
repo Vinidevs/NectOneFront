@@ -14,6 +14,7 @@ import { Step2Password } from '@/components/auth/Step2Password'
 import { Step3Terms } from '@/components/auth/Step3Terms'
 
 import { Card } from '@/components/ui/Card'
+import { routes } from '@/lib/routes'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -47,7 +48,7 @@ export default function RegisterPage() {
         description: 'Sua conta NectOne foi criada com sucesso.',
       })
 
-      router.push('/pages/autenticacao/login')
+      router.push(routes.autenticacao.login)
     } catch (error) {
       const message = axios.isAxiosError(error)
         ? (error.response?.data?.message as string | undefined)
@@ -67,8 +68,8 @@ export default function RegisterPage() {
     <Card>
       <div className="flex flex-col gap-6">
         <Link
-          href="/pages/autenticacao/login"
-          className="inline-flex items-center gap-1 text-sm text-violet-400 transition-colors hover:text-violet-300"
+          href={routes.autenticacao.login}
+          className="inline-flex items-center gap-1 text-sm text-nect-lilac transition-colors hover:text-nect-white"
         >
           <ChevronLeft className="size-4" />
           Voltar para o login

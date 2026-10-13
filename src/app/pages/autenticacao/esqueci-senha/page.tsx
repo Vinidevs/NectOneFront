@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card'
 import { TextField } from '@/components/ui/TextField'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/ToastProvider'
+import { routes } from '@/lib/routes'
 
 export default function ForgotPasswordPage() {
   const router = useRouter()
@@ -29,7 +30,7 @@ export default function ForgotPasswordPage() {
         description: `Se ${email} estiver cadastrado, você receberá as instruções em breve.`,
       })
 
-      router.push(`/pages/autenticacao/verificar-email?email=${encodeURIComponent(email)}`)
+      router.push(routes.autenticacao.verificarEmailCom(email))
     } catch (error) {
       const message = axios.isAxiosError(error)
         ? (error.response?.data?.message as string | undefined)
@@ -50,7 +51,7 @@ export default function ForgotPasswordPage() {
       <div className="flex flex-col gap-6">
         <div>
           <h1 className="text-2xl font-bold text-white">Recuperar senha</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-nect-gray">
             Informe seu e-mail cadastrado para receber as instruções de redefinição.
           </p>
         </div>
@@ -71,8 +72,8 @@ export default function ForgotPasswordPage() {
 
           <div className="mt-2 text-center">
             <Link
-              href="/pages/autenticacao/login"
-              className="text-xs text-violet-400 transition-colors hover:text-violet-300"
+              href={routes.autenticacao.login}
+              className="text-xs text-nect-lilac transition-colors hover:text-nect-white"
             >
               Voltar para o login
             </Link>

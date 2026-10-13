@@ -26,7 +26,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
             <button
               type="button"
               onClick={togglePasswordVisibility}
-              className="cursor-pointer text-slate-400 hover:text-slate-200 focus:outline-none focus:text-violet-400 transition-colors"
+              className="cursor-pointer text-nect-gray hover:text-nect-white focus:outline-none focus:text-nect-lilac transition-colors"
               tabIndex={-1}
               aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
             >

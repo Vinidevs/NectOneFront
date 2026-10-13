@@ -16,7 +16,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
     return (
       <div className="flex w-full flex-col gap-1.5">
         {label && (
-          <label htmlFor={textareaId} className="text-sm font-medium text-slate-300">
+          <label htmlFor={textareaId} className="text-sm font-medium text-nect-white">
             {label}
           </label>
         )}
@@ -27,8 +27,8 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
           ref={ref}
           rows={4}
           className={cn(
-            'w-full rounded-lg border border-slate-800 bg-slate-900 px-4 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition-all duration-200 outline-none resize-none',
-            'focus:border-violet-500 focus:ring-1 focus:ring-violet-500',
+            'w-full rounded-lg border border-nect-border bg-nect-bg px-4 py-2.5 text-sm text-nect-white placeholder:text-nect-gray transition-all duration-200 outline-none resize-none',
+            'focus:border-nect-violet focus:ring-1 focus:ring-nect-violet',
             'disabled:cursor-not-allowed disabled:opacity-50',
             error ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500' : '',
             className,
@@ -39,7 +39,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
         {error ? (
           <span className="text-xs font-medium text-rose-400">{error}</span>
         ) : helperText ? (
-          <span className="text-xs text-slate-400">{helperText}</span>
+          <span className="text-xs text-nect-gray">{helperText}</span>
         ) : null}
       </div>
     )

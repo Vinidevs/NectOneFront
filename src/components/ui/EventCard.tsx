@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { EventData as ApiEventData } from '@/api/events';
+import { routes } from '@/lib/routes'
 
 export interface EventData extends ApiEventData {
   // Propriedade provisória para o preço (ainda não existe no modelo do backend)
@@ -23,7 +24,7 @@ export default function EventCard({ evento }: EventCardProps) {
 
   return (
     <Link
-      href={`/eventos/${evento.id}`}
+      href={routes.eventos.detalhe(evento.id)}
       className="group block cursor-pointer overflow-hidden rounded-2xl border border-nect-border bg-nect-card shadow-[0_18px_40px_-28px_rgba(0,0,0,1)] transition-all duration-300 hover:-translate-y-1 hover:border-nect-violet"
     >
 

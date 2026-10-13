@@ -24,7 +24,7 @@ export function BrandPanel({ compact = false }: BrandPanelProps) {
       {!compact && (
         <ul className="flex flex-col gap-4">
           {features.map(({ icon: Icon, text }) => (
-            <li key={text} className="flex items-center gap-3 text-slate-300">
+            <li key={text} className="flex items-center gap-3 text-nect-white">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-nect-violet/15">
                 <Icon className="size-4 text-nect-violet" />
               </span>

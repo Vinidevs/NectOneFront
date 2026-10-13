@@ -6,10 +6,11 @@ import { useEffect, useState } from 'react';
 import { Compass, CalendarCheck, LogOut } from 'lucide-react';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { cn } from '@/lib/utils';
+import { routes } from '@/lib/routes'
 
 const navItems = [
-  { href: '/eventos', label: 'Eventos', icon: Compass },
-  { href: '/meus-eventos', label: 'Meus eventos', icon: CalendarCheck },
+  { href: routes.eventos.lista, label: 'Eventos', icon: Compass },
+  { href: routes.meusEventos, label: 'Meus eventos', icon: CalendarCheck },
 ];
 
 interface StoredUser {
@@ -37,7 +38,7 @@ export function Sidebar() {
   const handleLogout = () => {
     window.localStorage.removeItem('nectone:token');
     window.localStorage.removeItem('nectone:user');
-    router.push('/pages/autenticacao/login');
+    router.push(routes.autenticacao.login);
   };
 
   const initials = user?.name

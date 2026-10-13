@@ -43,7 +43,7 @@ export function Step1PersonalData({ formData, onChange, onNext }: Step1Props) {
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <div>
         <h1 className="text-2xl font-bold text-white">Etapa 1 — Dados Pessoais</h1>
-        <p className="text-sm text-slate-400">Informe seu nome e e-mail de acesso.</p>
+        <p className="text-sm text-nect-gray">Informe seu nome e e-mail de acesso.</p>
       </div>
 
       <TextField

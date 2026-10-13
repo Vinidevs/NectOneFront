@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Compass, CalendarCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { routes } from '@/lib/routes'
 
 const navItems = [
-  { href: '/eventos', label: 'Eventos', icon: Compass },
-  { href: '/meus-eventos', label: 'Meus eventos', icon: CalendarCheck },
+  { href: routes.eventos.lista, label: 'Eventos', icon: Compass },
+  { href: routes.meusEventos, label: 'Meus eventos', icon: CalendarCheck },
 ];
 
 export function BottomNav() {

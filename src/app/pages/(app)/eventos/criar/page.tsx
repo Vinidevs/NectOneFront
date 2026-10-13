@@ -10,6 +10,7 @@ import { createEvent } from '@/api/events'
 import { useToast } from '@/components/ui/ToastProvider'
 import { EventForm, type EventFormValues } from '@/components/eventos/EventForm'
 import { EventStateMessage } from '@/components/eventos/EventStateMessage'
+import { routes } from '@/lib/routes'
 
 export default function CriarEventoPage() {
   const router = useRouter()
@@ -37,7 +38,7 @@ export default function CriarEventoPage() {
         description: 'Seu evento foi publicado com sucesso.',
       })
 
-      router.push(`/eventos/${data.id}`)
+      router.push(routes.eventos.detalhe(data.id))
     } catch (error) {
       const message = axios.isAxiosError(error)
         ? (error.response?.data?.message as string | undefined)
@@ -63,7 +64,7 @@ export default function CriarEventoPage() {
         description="Faça login para criar um evento."
       >
         <Link
-          href="/pages/autenticacao/login"
+          href={routes.autenticacao.login}
           className="mt-4 cursor-pointer rounded-full border border-nect-violet px-5 py-2 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white"
         >
           Ir para o login
@@ -79,7 +80,7 @@ export default function CriarEventoPage() {
         description="Somente organizadores podem criar eventos."
       >
         <Link
-          href="/eventos"
+          href={routes.eventos.lista}
           className="mt-4 cursor-pointer rounded-full border border-nect-violet px-5 py-2 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white"
         >
           Ver todos os eventos
@@ -91,7 +92,7 @@ export default function CriarEventoPage() {
   return (
     <div className="mx-auto max-w-2xl px-5 pb-16 pt-10 md:pt-14">
       <Link
-        href="/meus-eventos"
+        href={routes.meusEventos}
         className="inline-flex cursor-pointer items-center gap-2 text-sm text-nect-gray transition-colors duration-200 hover:text-nect-white"
       >
         <ArrowLeft className="size-4" />

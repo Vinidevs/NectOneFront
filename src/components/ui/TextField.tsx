@@ -18,14 +18,14 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
     return (
       <div className="flex w-full flex-col gap-1.5">
         {label && (
-          <label htmlFor={inputId} className="text-sm font-medium text-slate-300">
+          <label htmlFor={inputId} className="text-sm font-medium text-nect-white">
             {label}
           </label>
         )}
 
         <div className="relative flex items-center">
           {leftIcon && (
-            <div className="pointer-events-none absolute left-3.5 flex items-center justify-center text-slate-400">
+            <div className="pointer-events-none absolute left-3.5 flex items-center justify-center text-nect-gray">
               {leftIcon}
             </div>
           )}
@@ -35,8 +35,8 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
             name={name}
             ref={ref}
             className={cn(
-              'w-full rounded-lg border border-slate-800 bg-slate-900 px-4 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition-all duration-200 outline-none',
-              'focus:border-violet-500 focus:ring-1 focus:ring-violet-500',
+              'w-full rounded-lg border border-nect-border bg-nect-bg px-4 py-2.5 text-sm text-nect-white placeholder:text-nect-gray transition-all duration-200 outline-none',
+              'focus:border-nect-violet focus:ring-1 focus:ring-nect-violet',
               'disabled:cursor-not-allowed disabled:opacity-50',
               leftIcon ? 'pl-11' : '',
               rightIcon ? 'pr-11' : '',
@@ -47,7 +47,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
           />
           
           {rightIcon && (
-            <div className="absolute right-3.5 flex items-center justify-center text-slate-400">
+            <div className="absolute right-3.5 flex items-center justify-center text-nect-gray">
               {rightIcon}
             </div>
           )}
@@ -56,7 +56,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
         {error ? (
           <span className="text-xs font-medium text-rose-400">{error}</span>
         ) : helperText ? (
-          <span className="text-xs text-slate-400">{helperText}</span>
+          <span className="text-xs text-nect-gray">{helperText}</span>
         ) : null}
       </div>
     )

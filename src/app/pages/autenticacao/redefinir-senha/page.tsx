@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card'
 import { PasswordField } from '@/components/ui/PasswordField'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/ToastProvider'
+import { routes } from '@/lib/routes'
 
 function ResetPasswordContent() {
   const router = useRouter()
@@ -49,7 +50,7 @@ function ResetPasswordContent() {
         title: 'Senha redefinida',
         description: 'Sua senha foi atualizada com sucesso.',
       })
-      router.push('/pages/autenticacao/login')
+      router.push(routes.autenticacao.login)
     } catch (err) {
       const message = axios.isAxiosError(err)
         ? (err.response?.data?.message as string | undefined)
@@ -70,15 +71,15 @@ function ResetPasswordContent() {
       <div className="flex flex-col gap-6">
         <div>
           <h1 className="text-2xl font-bold text-white">Criar nova senha</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-nect-gray">
             Sua nova senha deve ser diferente das senhas usadas anteriormente.
           </p>
         </div>
 
         {!token && (
-          <p className="rounded-lg border border-dashed border-nect-border px-4 py-3 text-xs text-slate-400">
+          <p className="rounded-lg border border-dashed border-nect-border px-4 py-3 text-xs text-nect-gray">
             Este link não contém um token válido. Volte para{' '}
-            <Link href="/pages/autenticacao/esqueci-senha" className="text-violet-400 hover:text-violet-300">
+            <Link href={routes.autenticacao.esqueciSenha} className="text-nect-lilac hover:text-nect-white">
               recuperar senha
             </Link>{' '}
             e solicite um novo.

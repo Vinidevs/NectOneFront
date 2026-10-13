@@ -8,6 +8,7 @@ import { ArrowLeft, Calendar, Eye, MapPin, Pencil, Users } from 'lucide-react'
 import { getEventById, type EventData } from '@/api/events'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { EventStateMessage } from '@/components/eventos/EventStateMessage'
+import { routes } from '@/lib/routes'
 
 type RequestState = 'loading' | 'success' | 'not-found' | 'error'
 
@@ -74,7 +75,7 @@ export default function EventoDetalhePage() {
         description="O evento que você está procurando não existe ou foi removido."
       >
         <Link
-          href="/eventos"
+          href={routes.eventos.lista}
           className="mt-4 cursor-pointer rounded-full border border-nect-violet px-5 py-2 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white"
         >
           Ver todos os eventos
@@ -103,7 +104,7 @@ export default function EventoDetalhePage() {
   return (
     <div className="mx-auto max-w-3xl px-5 pb-16 pt-10 md:pt-14">
       <Link
-        href="/eventos"
+        href={routes.eventos.lista}
         className="inline-flex cursor-pointer items-center gap-2 text-sm text-nect-gray transition-colors duration-200 hover:text-nect-white"
       >
         <ArrowLeft className="size-4" />
@@ -129,7 +130,7 @@ export default function EventoDetalhePage() {
 
               {ehOrganizadorDono && (
                 <Link
-                  href={`/eventos/${event.id}/editar`}
+                  href={routes.eventos.editar(event.id)}
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 text-xs font-semibold text-nect-white transition-colors duration-200 hover:bg-white/10"
                 >
                   <Pencil className="size-3.5" />

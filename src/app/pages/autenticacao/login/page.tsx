@@ -10,6 +10,7 @@ import { TextField } from '@/components/ui/TextField'
 import { PasswordField } from '@/components/ui/PasswordField'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/ToastProvider'
+import { routes } from '@/lib/routes'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -34,7 +35,7 @@ export default function LoginPage() {
         description: `Bem-vindo(a) de volta, ${data.user.name}.`,
       })
 
-      router.push('/eventos')
+      router.push(routes.eventos.lista)
     } catch (error) {
       const message = axios.isAxiosError(error)
         ? (error.response?.data?.message as string | undefined)
@@ -55,7 +56,7 @@ export default function LoginPage() {
       <div className="flex flex-col gap-6">
         <div>
           <h1 className="text-2xl font-bold text-white">Bem-vindo de volta</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-nect-gray">
             Entre para continuar descobrindo eventos e comunidades perto de você.
           </p>
         </div>
@@ -80,8 +81,8 @@ export default function LoginPage() {
             />
             <div className="mt-1 flex justify-end">
               <Link
-                href="/pages/autenticacao/esqueci-senha"
-                className="text-xs text-violet-400 transition-colors hover:text-violet-300"
+                href={routes.autenticacao.esqueciSenha}
+                className="text-xs text-nect-lilac transition-colors hover:text-nect-white"
               >
                 Esqueceu a senha?
               </Link>
@@ -93,11 +94,11 @@ export default function LoginPage() {
           </Button>
         </form>
 
-        <div className="text-center text-sm text-slate-400">
+        <div className="text-center text-sm text-nect-gray">
           Não tem conta?{' '}
           <Link
-            href="/pages/autenticacao/cadastro"
-            className="text-violet-400 hover:text-violet-300 font-medium transition-colors"
+            href={routes.autenticacao.cadastro}
+            className="text-nect-lilac hover:text-nect-white font-medium transition-colors"
           >
             Criar conta
           </Link>

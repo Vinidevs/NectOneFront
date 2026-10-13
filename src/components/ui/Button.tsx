@@ -12,12 +12,12 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantStyles: Record<ButtonVariant, string> = {
-  primary: 'bg-indigo-600 text-white hover:bg-indigo-500',
-  secondary: 'bg-slate-800 text-white hover:bg-slate-700 border border-slate-700',
-  ghost: 'bg-transparent text-slate-300 hover:bg-slate-800/40 hover:text-white',
-  gradient: 'bg-brand-gradient text-white shadow-lg shadow-violet-500/20 hover:opacity-95 active:scale-[0.98]',
-  outline: 'border border-slate-700 bg-transparent text-slate-200 hover:bg-slate-800/50 hover:border-slate-600',
-  link: 'bg-transparent text-slate-400 hover:text-white underline-offset-4 hover:underline p-0 h-auto font-normal',
+  primary: 'bg-nect-violet text-white hover:bg-nect-violet',
+  secondary: 'bg-nect-card text-white hover:bg-nect-border border border-nect-border',
+  ghost: 'bg-transparent text-nect-white hover:bg-nect-card/40 hover:text-white',
+  gradient: 'bg-brand-gradient text-white shadow-lg shadow-nect-violet/20 hover:opacity-95 active:scale-[0.98]',
+  outline: 'border border-nect-border bg-transparent text-nect-white hover:bg-nect-card/50 hover:border-nect-violet/40',
+  link: 'bg-transparent text-nect-gray hover:text-white underline-offset-4 hover:underline p-0 h-auto font-normal',
 }
 
 export function Button({
@@ -32,7 +32,7 @@ export function Button({
     <button
       disabled={disabled || isLoading}
       className={cn(
-        'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-medium font-heading transition-all duration-200 hover:-translate-y-px active:translate-y-0 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0',
+        'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-medium font-heading transition-all duration-200 hover:-translate-y-px active:translate-y-0 focus:outline-none focus:ring-2 focus:ring-nect-violet focus:ring-offset-2 focus:ring-offset-nect-bg disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0',
         variantStyles[variant],
         className,
       )}

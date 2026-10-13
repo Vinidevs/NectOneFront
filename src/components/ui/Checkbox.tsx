@@ -23,9 +23,9 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
               type="checkbox"
               ref={ref}
               className={cn(
-                'peer size-4 appearance-none rounded border border-slate-700 bg-slate-900 transition-all duration-200 cursor-pointer',
-                'checked:border-violet-500 checked:bg-violet-600',
-                'focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:ring-offset-1 focus:ring-offset-slate-950',
+                'peer size-4 appearance-none rounded border border-nect-border bg-nect-bg transition-all duration-200 cursor-pointer',
+                'checked:border-nect-violet checked:bg-nect-violet',
+                'focus:outline-none focus:ring-2 focus:ring-nect-violet/50 focus:ring-offset-1 focus:ring-offset-nect-bg',
                 'disabled:cursor-not-allowed disabled:opacity-50',
                 error ? 'border-rose-500' : '',
                 className
@@ -36,7 +36,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
           </div>
 
           {label && (
-            <span className="text-sm text-slate-300 group-hover:text-slate-200 transition-colors">
+            <span className="text-sm text-nect-white group-hover:text-nect-white transition-colors">
               {label}
             </span>
           )}

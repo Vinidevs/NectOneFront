@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { StatusIcon } from '@/components/ui/StatusIcon'
 import { useToast } from '@/components/ui/ToastProvider'
+import { routes } from '@/lib/routes'
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams()
@@ -49,7 +50,7 @@ function VerifyEmailContent() {
 
         <div>
           <h1 className="text-2xl font-bold text-white">Verifique seu e-mail</h1>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-2 text-sm text-nect-gray">
             Enviamos um link de redefinição para{' '}
             <span className="font-medium text-white">{email}</span>. Ele expira em 30 minutos.
           </p>
@@ -66,8 +67,8 @@ function VerifyEmailContent() {
         </Button>
 
         <Link
-          href="/pages/autenticacao/login"
-          className="text-sm font-medium text-violet-400 transition-colors hover:text-violet-300"
+          href={routes.autenticacao.login}
+          className="text-sm font-medium text-nect-lilac transition-colors hover:text-nect-white"
         >
           Voltar para o login
         </Link>
