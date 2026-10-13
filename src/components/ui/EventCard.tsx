@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { EventData as ApiEventData } from '@/api/events';
 
@@ -21,7 +22,10 @@ export default function EventCard({ evento }: EventCardProps) {
   const precoFinal = evento.precoDisplay || 'Gratuito';
 
   return (
-    <article className="group overflow-hidden rounded-2xl border border-nect-border bg-nect-card shadow-[0_18px_40px_-28px_rgba(0,0,0,1)] transition-all duration-300 hover:-translate-y-1 hover:border-nect-violet">
+    <Link
+      href={`/eventos/${evento.id}`}
+      className="group block cursor-pointer overflow-hidden rounded-2xl border border-nect-border bg-nect-card shadow-[0_18px_40px_-28px_rgba(0,0,0,1)] transition-all duration-300 hover:-translate-y-1 hover:border-nect-violet"
+    >
 
       {/* Imagem de Capa */}
       <div
@@ -57,12 +61,12 @@ export default function EventCard({ evento }: EventCardProps) {
           <span className={`text-sm font-semibold ${precoFinal === 'Gratuito' ? 'text-nect-coral' : 'text-nect-white'}`}>
             {precoFinal}
           </span>
-          <button className="grid size-9 cursor-pointer place-items-center rounded-full bg-nect-violet text-nect-white transition-shadow duration-300 group-hover:shadow-[0_8px_20px_-4px_rgba(108,77,246,.9)]">
+          <span className="grid size-9 place-items-center rounded-full bg-nect-violet text-nect-white transition-shadow duration-300 group-hover:shadow-[0_8px_20px_-4px_rgba(108,77,246,.9)]">
             <ArrowRight className="size-4" />
-          </button>
+          </span>
         </div>
       </div>
 
-    </article>
+    </Link>
   );
 }

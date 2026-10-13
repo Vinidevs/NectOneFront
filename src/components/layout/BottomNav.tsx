@@ -16,7 +16,7 @@ export function BottomNav() {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t border-nect-border bg-nect-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
       {navItems.map(({ href, label, icon: Icon }) => {
-        const active = pathname === href;
+        const active = pathname === href || pathname.startsWith(`${href}/`);
 
         return (
           <Link

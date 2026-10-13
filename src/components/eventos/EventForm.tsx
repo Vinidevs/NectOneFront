@@ -25,6 +25,17 @@ export const emptyEventForm: EventFormValues = {
   imagemCapa: '',
 }
 
+function isValidUrl(value: string) {
+  try {
+    new URL(value)
+    return true
+  } catch {
+    return false
+  }
+}
+
+// Espelha o createEventSchema do backend (src/validators/event.validator.ts) para
+// que o erro apareça no campo em vez de voltar como um 400 genérico.
 function validate(form: EventFormValues) {
   const errors: Partial<Record<keyof EventFormValues, string>> = {}
 
@@ -43,8 +54,13 @@ function validate(form: EventFormValues) {
   if (!form.dataHora) {
     errors.dataHora = 'Informe a data e horário do evento.'
   }
-  if (form.capacidade && Number(form.capacidade) <= 0) {
+  if (form.capacidade && !Number.isInteger(Number(form.capacidade))) {
+    errors.capacidade = 'A capacidade precisa ser um número inteiro.'
+  } else if (form.capacidade && Number(form.capacidade) <= 0) {
     errors.capacidade = 'A capacidade precisa ser um número positivo.'
+  }
+  if (form.imagemCapa.trim() && !isValidUrl(form.imagemCapa.trim())) {
+    errors.imagemCapa = 'Informe um URL válido (ex: https://exemplo.com/capa.jpg).'
   }
 
   return errors
@@ -63,6 +79,15 @@ export function EventForm({ initialValues, submitLabel, isSubmitting, onSubmit }
 
   function handleChange(field: keyof EventFormValues, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }))
+
+    // Limpa o erro do campo assim que o usuário começa a corrigi-lo — sem isso a
+    // mensagem vermelha fica na tela mesmo depois do campo já estar válido.
+    setErrors((prev) => {
+      if (!prev[field]) return prev
+      const next = { ...prev }
+      delete next[field]
+      return next
+    })
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -134,6 +159,7 @@ export function EventForm({ initialValues, submitLabel, isSubmitting, onSubmit }
         placeholder="URL da imagem"
         value={form.imagemCapa}
         onChange={(e) => handleChange('imagemCapa', e.target.value)}
+        error={errors.imagemCapa}
       />
 
       <Button type="submit" className="mt-2 w-full" isLoading={isSubmitting}>
