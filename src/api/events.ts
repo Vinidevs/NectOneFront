@@ -1,12 +1,16 @@
 import { http } from './http'
 
-export interface EventOrganizer {
+export interface EventoOrganizador {
   id: string
   name: string
   email: string
 }
 
-export interface Event {
+/**
+ * Formato devolvido pelo backend em GET /events, GET /events/mine, GET /events/:id,
+ * POST /events e PUT /events/:id — o Prisma inclui sempre o organizador.
+ */
+export interface EventData {
   id: string
   titulo: string
   descricao: string
@@ -17,14 +21,30 @@ export interface Event {
   imagemCapa: string | null
   contadorVisualizacoes: number
   organizadorId: string
-  organizador: EventOrganizer
+  organizador: EventoOrganizador
   createdAt: string
   updatedAt: string
 }
 
-export function getEventById(id: string) {
-  return http.get<Event>(`/events/${id}`)
+export interface ListEventsParams {
+  page?: number
+  pageSize?: number
+  categoria?: string
+  local?: string
+  search?: string
+  dataInicio?: string
+  dataFim?: string
 }
+
+export interface ListEventsResponse {
+  data: EventData[]
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+}
+
+/** Campos aceitos por POST /events (ver createEventSchema no backend). */
 export interface EventPayload {
   titulo: string
   descricao: string
@@ -35,10 +55,26 @@ export interface EventPayload {
   imagemCapa?: string
 }
 
+export function listEvents(params: ListEventsParams = {}) {
+  return http.get<ListEventsResponse>('/events', { params })
+}
+
+export function listMyEvents(params: ListEventsParams = {}) {
+  return http.get<ListEventsResponse>('/events/mine', { params })
+}
+
+export function getEventById(id: string) {
+  return http.get<EventData>(`/events/${id}`)
+}
+
 export function createEvent(payload: EventPayload) {
-  return http.post<Event>('/events', payload)
+  return http.post<EventData>('/events', payload)
 }
 
 export function updateEvent(id: string, payload: Partial<EventPayload>) {
-  return http.put<Event>(`/events/${id}`, payload)
+  return http.put<EventData>(`/events/${id}`, payload)
+}
+
+export function deleteEvent(id: string) {
+  return http.delete<void>(`/events/${id}`)
 }

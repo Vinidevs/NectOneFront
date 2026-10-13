@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import axios from 'axios'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { loginUser } from '@/api/auth'
 import { Card } from '@/components/ui/Card'
 import { TextField } from '@/components/ui/TextField'
@@ -11,6 +12,7 @@ import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/ToastProvider'
 
 export default function LoginPage() {
+  const router = useRouter()
   const { addToast } = useToast()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -24,12 +26,15 @@ export default function LoginPage() {
       const { data } = await loginUser({ email, password })
 
       window.localStorage.setItem('nectone:token', data.token)
+      window.localStorage.setItem('nectone:user', JSON.stringify(data.user))
 
       addToast({
         type: 'success',
         title: 'Login realizado',
         description: `Bem-vindo(a) de volta, ${data.user.name}.`,
       })
+
+      router.push('/eventos')
     } catch (error) {
       const message = axios.isAxiosError(error)
         ? (error.response?.data?.message as string | undefined)
