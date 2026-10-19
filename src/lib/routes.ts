@@ -23,4 +23,5 @@ export const routes = {
     editar: (id: string) => `/pages/eventos/${id}/editar`,
   },
   meusEventos: '/pages/meus-eventos',
+  minhasInscricoes: '/pages/minhas-inscricoes',
 } as const

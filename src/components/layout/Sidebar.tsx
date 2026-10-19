@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Compass, CalendarCheck, LogOut } from 'lucide-react';
+import { Compass, CalendarCheck, LogOut, Ticket } from 'lucide-react';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { cn } from '@/lib/utils';
 import { routes } from '@/lib/routes'
@@ -11,6 +11,7 @@ import { routes } from '@/lib/routes'
 const navItems = [
   { href: routes.eventos.lista, label: 'Eventos', icon: Compass },
   { href: routes.meusEventos, label: 'Meus eventos', icon: CalendarCheck },
+  { href: routes.minhasInscricoes, label: 'Minhas inscrições', icon: Ticket },
 ];
 
 interface StoredUser {
