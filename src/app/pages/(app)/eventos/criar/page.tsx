@@ -41,7 +41,7 @@ function CriarEvento() {
             : 'Seu evento já aparece na listagem.',
       })
 
-      router.push(routes.eventos.detalhe(data.id))
+      router.push(routes.gestaoEvento(data.id))
     } catch (error) {
       const resposta = axios.isAxiosError(error) ? error.response?.data : undefined
       const issues = resposta?.issues as EventFieldIssues | undefined

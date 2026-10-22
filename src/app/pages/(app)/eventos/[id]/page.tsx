@@ -143,11 +143,11 @@ export default function EventoDetalhePage() {
 
               {ehOrganizadorDono && (
                 <Link
-                  href={routes.eventos.editar(event.id)}
+                  href={routes.gestaoEvento(event.id)}
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 text-xs font-semibold text-nect-white transition-colors duration-200 hover:bg-white/10"
                 >
                   <Pencil className="size-3.5" />
-                  Editar evento
+                  Gerenciar evento
                 </Link>
               )}
             </div>

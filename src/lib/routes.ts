@@ -20,9 +20,15 @@ export const routes = {
     lista: '/pages/eventos',
     criar: '/pages/eventos/criar',
     detalhe: (id: string) => `/pages/eventos/${id}`,
-    editar: (id: string) => `/pages/eventos/${id}/editar`,
-    participantes: (id: string) => `/pages/eventos/${id}/participantes`,
   },
   meusEventos: '/pages/meus-eventos',
+  /** Página de gestão do organizador: dados do evento, edição e participantes. */
+  gestaoEvento: (id: string, opcoes: { aba?: 'participantes'; editar?: boolean } = {}) => {
+    const query = new URLSearchParams()
+    if (opcoes.aba) query.set('aba', opcoes.aba)
+    if (opcoes.editar) query.set('editar', '1')
+    const qs = query.toString()
+    return `/pages/meus-eventos/${id}${qs ? `?${qs}` : ''}`
+  },
   minhasInscricoes: '/pages/minhas-inscricoes',
 } as const

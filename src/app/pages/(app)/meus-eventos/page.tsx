@@ -2,10 +2,9 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
-import { Plus, Users } from 'lucide-react'
-import { listMyEvents, deleteEvent, type EventData } from '@/api/events'
+import { ChevronRight, Plus } from 'lucide-react'
+import { listMyEvents, type EventData } from '@/api/events'
 import { useToast } from '@/components/ui/ToastProvider'
-import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { OrganizerRoute } from '@/components/auth/OrganizerRoute'
 import { routes } from '@/lib/routes'
 
@@ -33,10 +32,6 @@ function MeusEventos() {
   const [eventos, setEventos] = useState<EventData[]>([])
   const [carregando, setCarregando] = useState(true)
 
-  // Estado do Modal de Exclusão
-  const [eventoParaExcluir, setEventoParaExcluir] = useState<EventData | null>(null)
-  const [excluindo, setExcluindo] = useState(false)
-
   const fetchMeusEventos = useCallback(async () => {
     setCarregando(true)
     try {
@@ -58,32 +53,6 @@ function MeusEventos() {
   useEffect(() => {
     fetchMeusEventos()
   }, [fetchMeusEventos])
-
-  // Executa a exclusão real via DELETE /events/:id
-  const confirmarExclusao = async () => {
-    if (!eventoParaExcluir) return
-    setExcluindo(true)
-
-    try {
-      await deleteEvent(eventoParaExcluir.id)
-
-      setEventos((prev) => prev.filter((e) => e.id !== eventoParaExcluir.id))
-      addToast({
-        type: 'success',
-        title: 'Evento excluído',
-        description: `"${eventoParaExcluir.titulo}" foi excluído com sucesso.`,
-      })
-    } catch {
-      addToast({
-        type: 'error',
-        title: 'Erro ao excluir',
-        description: 'Não foi possível excluir o evento. Tente novamente.',
-      })
-    } finally {
-      setExcluindo(false)
-      setEventoParaExcluir(null)
-    }
-  }
 
   return (
     <div className="mx-auto max-w-6xl px-5 pb-16 pt-10 md:pt-14">
@@ -119,12 +88,13 @@ function MeusEventos() {
         ) : eventos.length > 0 ? (
           <div className="grid gap-4">
             {eventos.map((evento) => (
-              <div
+              <Link
                 key={evento.id}
-                className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-nect-border bg-nect-card/70 p-5 transition-colors duration-200 hover:border-nect-violet/50 md:flex-row md:items-center"
+                href={routes.gestaoEvento(evento.id)}
+                className="group flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-nect-border bg-nect-card/70 p-5 transition-colors duration-200 hover:border-nect-violet/50"
               >
-                <Link href={routes.eventos.detalhe(evento.id)} className="cursor-pointer">
-                  <div className="mb-1 flex items-center gap-2">
+                <div className="min-w-0">
+                  <div className="mb-1 flex flex-wrap items-center gap-2">
                     <span className="rounded-full border border-nect-violet/20 bg-nect-violet/10 px-2.5 py-0.5 text-xs font-medium text-nect-lilac">
                       {evento.categoria}
                     </span>
@@ -135,35 +105,18 @@ function MeusEventos() {
                     )}
                     <span className="text-xs text-nect-gray">• {evento.local}</span>
                   </div>
-                  <h3 className="font-heading text-lg font-extrabold text-nect-white">{evento.titulo}</h3>
+                  <h3 className="truncate font-heading text-lg font-extrabold text-nect-white">{evento.titulo}</h3>
                   <p className="mt-1 text-xs text-nect-gray">
                     Data: {new Date(evento.dataHora).toLocaleDateString('pt-BR')} às{' '}
                     {new Date(evento.dataHora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                   </p>
-                </Link>
-
-                <div className="flex w-full flex-wrap items-center gap-3 border-t border-nect-border pt-3 md:w-auto md:border-t-0 md:pt-0">
-                  <Link
-                    href={routes.eventos.participantes(evento.id)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-nect-violet/20 bg-nect-violet/10 px-4 py-2 text-xs font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet/20"
-                  >
-                    <Users className="size-3.5" />
-                    Participantes
-                  </Link>
-                  <Link
-                    href={routes.eventos.editar(evento.id)}
-                    className="cursor-pointer rounded-xl bg-white/5 px-4 py-2 text-xs font-semibold text-nect-white transition-colors duration-200 hover:bg-white/10"
-                  >
-                    Editar
-                  </Link>
-                  <button
-                    onClick={() => setEventoParaExcluir(evento)}
-                    className="cursor-pointer rounded-xl border border-nect-coral/20 bg-nect-coral/10 px-4 py-2 text-xs font-semibold text-nect-coral transition-colors duration-200 hover:bg-nect-coral/20"
-                  >
-                    Excluir
-                  </button>
                 </div>
-              </div>
+
+                <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-nect-gray transition-colors duration-200 group-hover:text-nect-lilac">
+                  <span className="hidden sm:inline">Gerenciar</span>
+                  <ChevronRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </span>
+              </Link>
             ))}
           </div>
         ) : (
@@ -181,22 +134,6 @@ function MeusEventos() {
         )}
       </section>
 
-      <ConfirmModal
-        isOpen={eventoParaExcluir !== null}
-        title="Excluir evento"
-        description={
-          <>
-            Tem certeza que deseja excluir o evento{' '}
-            <strong className="text-nect-white">{eventoParaExcluir?.titulo}</strong>? As inscrições
-            dele também serão removidas. Esta ação não pode ser desfeita.
-          </>
-        }
-        confirmLabel="Sim, excluir"
-        variant="danger"
-        isLoading={excluindo}
-        onConfirm={confirmarExclusao}
-        onCancel={() => setEventoParaExcluir(null)}
-      />
     </div>
   )
 }

@@ -11,8 +11,8 @@ interface NavItem {
   visivelPara: 'todos' | 'logado' | 'organizador'
 }
 
-// Telas de gestão moram sob /pages/eventos/..., mas pertencem a "Meus eventos".
-const telaDeGestao = /^\/pages\/eventos\/(criar|[^/]+\/(editar|participantes))\/?$/
+// Criar evento mora em /pages/eventos/criar, mas pertence a "Meus eventos".
+const telaDeGestao = /^\/pages\/eventos\/criar\/?$/
 
 export function isNavItemActive(href: string, pathname: string) {
   if (href === routes.meusEventos && telaDeGestao.test(pathname)) return true
