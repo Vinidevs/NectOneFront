@@ -5,7 +5,8 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import axios from 'axios'
 import { routes } from '@/lib/routes'
-import { useCurrentUser } from '@/hooks/useCurrentUser'
+import { useAuth } from '@/contexts/AuthContext'
+import { OrganizerRoute } from '@/components/auth/OrganizerRoute'
 import { getEventById, updateEvent, type EventData, type EventFieldIssues } from '@/api/events'
 import { useToast } from '@/components/ui/ToastProvider'
 import { EventForm, issuesParaErros, type EventFormValues } from '@/components/eventos/EventForm'
@@ -16,9 +17,17 @@ import { toFormValues, toPayload } from '@/components/eventos/eventFormValues'
 type LoadStatus = 'loading' | 'not-found' | 'error' | 'ready'
 
 export default function EditarEventoPage() {
+  return (
+    <OrganizerRoute>
+      <EditarEvento />
+    </OrganizerRoute>
+  )
+}
+
+function EditarEvento() {
   const params = useParams<{ id: string }>()
   const router = useRouter()
-  const { user, status: userStatus } = useCurrentUser()
+  const { user } = useAuth()
   const { addToast } = useToast()
 
   const [event, setEvent] = useState<EventData | null>(null)
@@ -85,24 +94,8 @@ export default function EditarEventoPage() {
     }
   }
 
-  if (userStatus === 'loading' || loadStatus === 'loading') {
+  if (loadStatus === 'loading') {
     return <EventStateMessage title="Carregando..." description="Buscando os dados do evento." />
-  }
-
-  if (userStatus === 'unauthenticated') {
-    return (
-      <EventStateMessage
-        title="Você precisa estar logado"
-        description="Faça login para editar este evento."
-      >
-        <Link
-          href={routes.autenticacao.login}
-          className="mt-4 cursor-pointer rounded-full border border-nect-violet px-5 py-2 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white"
-        >
-          Ir para o login
-        </Link>
-      </EventStateMessage>
-    )
   }
 
   if (loadStatus === 'not-found') {

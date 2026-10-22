@@ -36,6 +36,17 @@ export interface EventData {
   updatedAt: string
 }
 
+/**
+ * GET /events/:id manda também o resumo de inscrições. `isRegistered` só é true
+ * quando a requisição leva o token de quem está inscrito; `vagasRestantes` é
+ * null quando o evento não tem capacidade definida.
+ */
+export interface EventDetailData extends EventData {
+  inscritos: number
+  vagasRestantes: number | null
+  isRegistered: boolean
+}
+
 export interface ListEventsParams {
   page?: number
   pageSize?: number
@@ -82,7 +93,7 @@ export function listMyEvents(params: ListEventsParams = {}) {
 }
 
 export function getEventById(id: string) {
-  return http.get<EventData>(`/events/${id}`)
+  return http.get<EventDetailData>(`/events/${id}`)
 }
 
 export function createEvent(payload: EventPayload) {

@@ -20,15 +20,15 @@ interface ToastProps {
 }
 
 const toastIcons = {
-  success: <CheckCircle className="size-5 text-emerald-400 shrink-0" />,
-  error: <XCircle className="size-5 text-rose-400 shrink-0" />,
+  success: <CheckCircle className="size-5 text-nect-lilac shrink-0" />,
+  error: <XCircle className="size-5 text-nect-coral shrink-0" />,
   warning: <AlertCircle className="size-5 text-amber-400 shrink-0" />,
   info: <Info className="size-5 text-nect-lilac shrink-0" />,
 }
 
 const toastBorders = {
-  success: 'border-emerald-500/30',
-  error: 'border-rose-500/30',
+  success: 'border-nect-violet/30',
+  error: 'border-nect-coral/30',
   warning: 'border-amber-500/30',
   info: 'border-nect-violet/30',
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { ToastProvider } from '@/components/ui/ToastProvider'
+import { AuthProvider } from '@/contexts/AuthContext'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export default function RootLayout({
     <html lang="pt-BR">
       <body className="bg-nect-bg text-nect-white min-h-screen">
         <ToastProvider>
-          {children}
+          <AuthProvider>{children}</AuthProvider>
         </ToastProvider>
       </body>
     </html>

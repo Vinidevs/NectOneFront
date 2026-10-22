@@ -11,11 +11,11 @@ const variantConfig: Record<StatusIconVariant, { icon: LucideIcon; className: st
   },
   success: {
     icon: CheckCircle2,
-    className: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
+    className: 'bg-nect-violet/10 text-nect-lilac border-nect-violet/30',
   },
   error: {
     icon: AlertTriangle,
-    className: 'bg-rose-500/10 text-rose-400 border-rose-500/30',
+    className: 'bg-nect-coral/10 text-nect-coral border-nect-coral/30',
   },
 }
 

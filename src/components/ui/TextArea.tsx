@@ -30,14 +30,14 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
             'w-full rounded-lg border border-nect-border bg-nect-bg px-4 py-2.5 text-sm text-nect-white placeholder:text-nect-gray transition-all duration-200 outline-none resize-none',
             'focus:border-nect-violet focus:ring-1 focus:ring-nect-violet',
             'disabled:cursor-not-allowed disabled:opacity-50',
-            error ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500' : '',
+            error ? 'border-nect-coral focus:border-nect-coral focus:ring-nect-coral' : '',
             className,
           )}
           {...props}
         />
 
         {error ? (
-          <span className="text-xs font-medium text-rose-400">{error}</span>
+          <span className="text-xs font-medium text-nect-coral">{error}</span>
         ) : helperText ? (
           <span className="text-xs text-nect-gray">{helperText}</span>
         ) : null}

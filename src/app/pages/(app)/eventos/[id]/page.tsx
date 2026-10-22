@@ -7,9 +7,10 @@ import axios from 'axios'
 import { ArrowLeft, Calendar, Eye, MapPin, Pencil, Ticket, Users } from 'lucide-react'
 import { formatarPreco } from '@/lib/formatters'
 import { capaBackground } from '@/lib/capa'
-import { getEventById, type EventData } from '@/api/events'
-import { useCurrentUser } from '@/hooks/useCurrentUser'
+import { getEventById, type EventDetailData } from '@/api/events'
+import { useAuth } from '@/contexts/AuthContext'
 import { EventStateMessage } from '@/components/eventos/EventStateMessage'
+import { EventRegistrationButton } from '@/components/eventos/EventRegistrationButton'
 import { routes } from '@/lib/routes'
 
 type RequestState = 'loading' | 'success' | 'not-found' | 'error'
@@ -31,12 +32,18 @@ function DetalheSkeleton() {
 
 export default function EventoDetalhePage() {
   const params = useParams<{ id: string }>()
-  const { user } = useCurrentUser()
+  const { user, status: authStatus } = useAuth()
 
-  const [event, setEvent] = useState<EventData | null>(null)
+  const [event, setEvent] = useState<EventDetailData | null>(null)
   const [status, setStatus] = useState<RequestState>('loading')
 
+  // A resposta muda conforme quem está logado (isRegistered), então espera a
+  // sessão resolver antes de buscar: buscar antes e de novo depois contaria duas
+  // visualizações. Trocar de conta busca outra vez.
+  const viewerId = authStatus === 'loading' ? undefined : (user?.id ?? null)
+
   useEffect(() => {
+    if (viewerId === undefined) return
     let active = true
 
     async function loadEvent() {
@@ -64,7 +71,7 @@ export default function EventoDetalhePage() {
     return () => {
       active = false
     }
-  }, [params.id])
+  }, [params.id, viewerId])
 
   if (status === 'loading') {
     return <DetalheSkeleton />
@@ -173,7 +180,11 @@ export default function EventoDetalhePage() {
             {event.capacidade !== null && (
               <div className="flex items-center gap-2">
                 <Users className="size-4 shrink-0 text-nect-violet" />
-                <span>{event.capacidade} vagas</span>
+                <span>
+                  {event.vagasRestantes === 0
+                    ? `Esgotado · ${event.capacidade} vagas`
+                    : `${event.vagasRestantes} de ${event.capacidade} vagas restantes`}
+                </span>
               </div>
             )}
             <div className="flex items-center gap-2">
@@ -184,6 +195,11 @@ export default function EventoDetalhePage() {
               </span>
             </div>
           </div>
+
+          <EventRegistrationButton
+            event={event}
+            onChange={(resumo) => setEvent((atual) => (atual ? { ...atual, ...resumo } : atual))}
+          />
 
           <div>
             <h2 className="font-heading text-sm font-extrabold uppercase tracking-wide text-nect-gray">

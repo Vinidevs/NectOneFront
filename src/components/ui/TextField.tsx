@@ -40,7 +40,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
               'disabled:cursor-not-allowed disabled:opacity-50',
               leftIcon ? 'pl-11' : '',
               rightIcon ? 'pr-11' : '',
-              error ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500' : '',
+              error ? 'border-nect-coral focus:border-nect-coral focus:ring-nect-coral' : '',
               className
             )}
             {...props}
@@ -54,7 +54,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
         </div>
 
         {error ? (
-          <span className="text-xs font-medium text-rose-400">{error}</span>
+          <span className="text-xs font-medium text-nect-coral">{error}</span>
         ) : helperText ? (
           <span className="text-xs text-nect-gray">{helperText}</span>
         ) : null}

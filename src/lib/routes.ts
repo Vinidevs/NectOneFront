@@ -21,6 +21,7 @@ export const routes = {
     criar: '/pages/eventos/criar',
     detalhe: (id: string) => `/pages/eventos/${id}`,
     editar: (id: string) => `/pages/eventos/${id}/editar`,
+    participantes: (id: string) => `/pages/eventos/${id}/participantes`,
   },
   meusEventos: '/pages/meus-eventos',
   minhasInscricoes: '/pages/minhas-inscricoes',

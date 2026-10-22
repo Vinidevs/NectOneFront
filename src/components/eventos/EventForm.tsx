@@ -442,7 +442,7 @@ export function EventForm({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full cursor-pointer rounded-full bg-nect-violet py-3 text-sm font-semibold text-nect-white shadow-[0_8px_24px_-6px_rgba(108,77,246,.8)] transition-colors duration-200 hover:bg-[#7d61ff] disabled:cursor-not-allowed disabled:opacity-70"
+            className="w-full cursor-pointer rounded-full bg-nect-violet py-3 text-sm font-semibold text-nect-white shadow-[0_8px_24px_-6px_rgba(108,77,246,.8)] transition-colors duration-200 hover:bg-nect-violet/90 disabled:cursor-not-allowed disabled:opacity-70"
           >
             {isSubmitting ? 'Salvando...' : submitLabel}
           </button>

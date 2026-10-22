@@ -27,7 +27,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
                 'checked:border-nect-violet checked:bg-nect-violet',
                 'focus:outline-none focus:ring-2 focus:ring-nect-violet/50 focus:ring-offset-1 focus:ring-offset-nect-bg',
                 'disabled:cursor-not-allowed disabled:opacity-50',
-                error ? 'border-rose-500' : '',
+                error ? 'border-nect-coral' : '',
                 className
               )}
               {...props}
@@ -42,7 +42,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
           )}
         </label>
 
-        {error && <span className="text-xs font-medium text-rose-400">{error}</span>}
+        {error && <span className="text-xs font-medium text-nect-coral">{error}</span>}
       </div>
     )
   },
