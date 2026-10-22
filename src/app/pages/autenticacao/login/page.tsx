@@ -10,11 +10,13 @@ import { TextField } from '@/components/ui/TextField'
 import { PasswordField } from '@/components/ui/PasswordField'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/ToastProvider'
+import { useAuth } from '@/contexts/AuthContext'
 import { routes } from '@/lib/routes'
 
 export default function LoginPage() {
   const router = useRouter()
   const { addToast } = useToast()
+  const { login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -26,8 +28,8 @@ export default function LoginPage() {
     try {
       const { data } = await loginUser({ email, password })
 
-      window.localStorage.setItem('nectone:token', data.token)
-      window.localStorage.setItem('nectone:user', JSON.stringify(data.user))
+      // Atualiza o AuthContext (que já grava token/user no localStorage).
+      login(data.token, data.user)
 
       addToast({
         type: 'success',
@@ -98,7 +100,7 @@ export default function LoginPage() {
           Não tem conta?{' '}
           <Link
             href={routes.autenticacao.cadastro}
-            className="text-nect-lilac hover:text-nect-white font-medium transition-colors"
+            className="font-medium text-nect-lilac transition-colors hover:text-nect-white"
           >
             Criar conta
           </Link>

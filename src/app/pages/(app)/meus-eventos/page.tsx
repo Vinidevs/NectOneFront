@@ -1,12 +1,10 @@
-'use client';
+'use client'
 
-import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
-import axios from 'axios';
-import Link from 'next/link';
-import { Plus } from 'lucide-react';
-import { listMyEvents, deleteEvent, type EventData } from '@/api/events';
-import { useToast } from '@/components/ui/ToastProvider';
+import { useState, useEffect, useCallback } from 'react'
+import Link from 'next/link'
+import { Plus } from 'lucide-react'
+import { listMyEvents, deleteEvent, type EventData } from '@/api/events'
+import { useToast } from '@/components/ui/ToastProvider'
 import { routes } from '@/lib/routes'
 
 function SkeletonRow() {
@@ -16,78 +14,66 @@ function SkeletonRow() {
       <div className="mt-3 h-5 w-2/3 rounded bg-white/5" />
       <div className="mt-2 h-3 w-1/3 rounded bg-white/5" />
     </div>
-  );
+  )
 }
 
 export default function MeusEventosPage() {
-  const router = useRouter();
-  const { addToast } = useToast();
+  const { addToast } = useToast()
 
-  const [eventos, setEventos] = useState<EventData[]>([]);
-  const [carregando, setCarregando] = useState(true);
+  const [eventos, setEventos] = useState<EventData[]>([])
+  const [carregando, setCarregando] = useState(true)
 
   // Estado do Modal de Exclusão
-  const [eventoParaExcluir, setEventoParaExcluir] = useState<EventData | null>(null);
-  const [excluindo, setExcluindo] = useState(false);
+  const [eventoParaExcluir, setEventoParaExcluir] = useState<EventData | null>(null)
+  const [excluindo, setExcluindo] = useState(false)
 
   const fetchMeusEventos = useCallback(async () => {
-    setCarregando(true);
+    setCarregando(true)
     try {
-      const { data } = await listMyEvents({ page: 1, pageSize: 50 });
-      setEventos(data.data);
-    } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status === 401) {
-        window.localStorage.removeItem('nectone:token');
-        window.localStorage.removeItem('nectone:user');
-
-        addToast({
-          type: 'error',
-          title: 'Sessão expirada',
-          description: 'Faça login novamente para ver os seus eventos.',
-        });
-        router.push(routes.autenticacao.login);
-        return;
-      }
-
+      const { data } = await listMyEvents({ page: 1, pageSize: 50 })
+      setEventos(data.data)
+    } catch {
+      // 401 é tratado automaticamente pelo interceptor + AuthContext (desloga e redireciona).
+      // Qualquer outro erro (rede, 500) cai aqui:
       addToast({
         type: 'error',
         title: 'Erro ao carregar eventos',
         description: 'Não foi possível buscar os seus eventos. Tente novamente.',
-      });
+      })
     } finally {
-      setCarregando(false);
+      setCarregando(false)
     }
-  }, [addToast, router]);
+  }, [addToast])
 
   useEffect(() => {
-    fetchMeusEventos();
-  }, [fetchMeusEventos]);
+    fetchMeusEventos()
+  }, [fetchMeusEventos])
 
   // Executa a exclusão real via DELETE /events/:id
   const confirmarExclusao = async () => {
-    if (!eventoParaExcluir) return;
-    setExcluindo(true);
+    if (!eventoParaExcluir) return
+    setExcluindo(true)
 
     try {
-      await deleteEvent(eventoParaExcluir.id);
+      await deleteEvent(eventoParaExcluir.id)
 
-      setEventos((prev) => prev.filter((e) => e.id !== eventoParaExcluir.id));
+      setEventos((prev) => prev.filter((e) => e.id !== eventoParaExcluir.id))
       addToast({
         type: 'success',
         title: 'Evento excluído',
         description: `"${eventoParaExcluir.titulo}" foi excluído com sucesso.`,
-      });
+      })
     } catch {
       addToast({
         type: 'error',
         title: 'Erro ao excluir',
         description: 'Não foi possível excluir o evento. Tente novamente.',
-      });
+      })
     } finally {
-      setExcluindo(false);
-      setEventoParaExcluir(null);
+      setExcluindo(false)
+      setEventoParaExcluir(null)
     }
-  };
+  }
 
   return (
     <div className="mx-auto max-w-6xl px-5 pb-16 pt-10 md:pt-14">
@@ -209,5 +195,5 @@ export default function MeusEventosPage() {
         </div>
       )}
     </div>
-  );
+  )
 }

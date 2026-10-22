@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import axios from 'axios'
 import { routes } from '@/lib/routes'
-import { useCurrentUser } from '@/hooks/useCurrentUser'
+import { useAuth } from '@/contexts/AuthContext'
 import { getEventById, updateEvent, type EventData, type EventFieldIssues } from '@/api/events'
 import { useToast } from '@/components/ui/ToastProvider'
 import { EventForm, issuesParaErros, type EventFormValues } from '@/components/eventos/EventForm'
@@ -18,7 +18,7 @@ type LoadStatus = 'loading' | 'not-found' | 'error' | 'ready'
 export default function EditarEventoPage() {
   const params = useParams<{ id: string }>()
   const router = useRouter()
-  const { user, status: userStatus } = useCurrentUser()
+  const { user, status: userStatus } = useAuth()
   const { addToast } = useToast()
 
   const [event, setEvent] = useState<EventData | null>(null)

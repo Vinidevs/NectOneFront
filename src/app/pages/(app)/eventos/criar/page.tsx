@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import axios from 'axios'
 import { routes } from '@/lib/routes'
-import { useCurrentUser } from '@/hooks/useCurrentUser'
+import { useAuth } from '@/contexts/AuthContext'
 import { createEvent, type EventFieldIssues } from '@/api/events'
 import { useToast } from '@/components/ui/ToastProvider'
 import { EventForm, issuesParaErros, type EventFormValues } from '@/components/eventos/EventForm'
@@ -15,7 +15,7 @@ import { toPayload } from '@/components/eventos/eventFormValues'
 
 export default function CriarEventoPage() {
   const router = useRouter()
-  const { user, status } = useCurrentUser()
+  const { user, status } = useAuth()
   const { addToast } = useToast()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [serverErrors, setServerErrors] = useState({})

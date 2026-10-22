@@ -8,11 +8,16 @@ import { ArrowLeft, Calendar, Eye, MapPin, Pencil, Ticket, Users } from 'lucide-
 import { formatarPreco } from '@/lib/formatters'
 import { capaBackground } from '@/lib/capa'
 import { getEventById, type EventData } from '@/api/events'
-import { useCurrentUser } from '@/hooks/useCurrentUser'
+import { useAuth } from '@/contexts/AuthContext'
 import { EventStateMessage } from '@/components/eventos/EventStateMessage'
+import { EventRegistrationButton } from '@/components/eventos/EventRegistrationButton'
 import { routes } from '@/lib/routes'
 
 type RequestState = 'loading' | 'success' | 'not-found' | 'error'
+
+// Feature flag: botão de inscrição só aparece quando o techlead ligar.
+// Backend ainda não expõe POST/DELETE /events/:id/register.
+const REGISTRATIONS_ENABLED = process.env.NEXT_PUBLIC_ENABLE_REGISTRATIONS === 'true'
 
 function DetalheSkeleton() {
   return (
@@ -31,7 +36,7 @@ function DetalheSkeleton() {
 
 export default function EventoDetalhePage() {
   const params = useParams<{ id: string }>()
-  const { user } = useCurrentUser()
+  const { user } = useAuth()
 
   const [event, setEvent] = useState<EventData | null>(null)
   const [status, setStatus] = useState<RequestState>('loading')
@@ -103,6 +108,12 @@ export default function EventoDetalhePage() {
 
   const ehOrganizadorDono = user?.id === event.organizadorId
 
+  // ⚠️ Esses dois campos AINDA NÃO vêm do backend.
+  // Quando o backend expor, eles vão aparecer naturalmente no `event` via GET /events/:id.
+  // Enquanto isso, ficam undefined → o botão assume "não inscrito" + "sem limite".
+  const isRegistered = (event as EventData & { isRegistered?: boolean }).isRegistered
+  const vagasRestantes = (event as EventData & { vagasRestantes?: number | null }).vagasRestantes
+
   return (
     <div className="mx-auto max-w-3xl px-5 pb-16 pt-10 md:pt-14">
       <Link
@@ -173,7 +184,15 @@ export default function EventoDetalhePage() {
             {event.capacidade !== null && (
               <div className="flex items-center gap-2">
                 <Users className="size-4 shrink-0 text-nect-violet" />
-                <span>{event.capacidade} vagas</span>
+                <span>
+                  {typeof vagasRestantes === 'number' ? (
+                    <>
+                      {vagasRestantes} de {event.capacidade} vagas
+                    </>
+                  ) : (
+                    <>{event.capacidade} vagas</>
+                  )}
+                </span>
               </div>
             )}
             <div className="flex items-center gap-2">
@@ -184,6 +203,17 @@ export default function EventoDetalhePage() {
               </span>
             </div>
           </div>
+
+          {/* Botão de inscrição (só aparece se a flag estiver ligada) */}
+          {REGISTRATIONS_ENABLED && (
+            <div className="flex flex-col gap-2 md:flex-row md:items-center">
+              <EventRegistrationButton
+                event={event}
+                isRegistered={isRegistered ?? false}
+                vagasRestantes={vagasRestantes ?? null}
+              />
+            </div>
+          )}
 
           <div>
             <h2 className="font-heading text-sm font-extrabold uppercase tracking-wide text-nect-gray">
