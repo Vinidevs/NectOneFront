@@ -21,6 +21,12 @@ export const routes = {
     criar: '/pages/eventos/criar',
     detalhe: (id: string) => `/pages/eventos/${id}`,
   },
+  // NOVO BLOCO DE COMUNIDADES
+  comunidades: {
+    lista: '/pages/comunidades',
+    detalhe: (id: string) => `/pages/comunidades/${id}`,
+  },
+  // FIM DO NOVO BLOCO
   meusEventos: '/pages/meus-eventos',
   /** Página de gestão do organizador: dados do evento, edição e participantes. */
   gestaoEvento: (id: string, opcoes: { aba?: 'participantes'; editar?: boolean } = {}) => {

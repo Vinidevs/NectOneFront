@@ -15,7 +15,8 @@ import {
 import type { EventDetailData } from '@/api/events'
 import { routes } from '@/lib/routes'
 
-type ResumoInscricao = Pick<EventDetailData, 'isRegistered' | 'vagasRestantes' | 'inscritos'>
+// 👇 EXPORTANDO O TIPO AQUI (para a página poder importar)
+export type ResumoInscricao = Pick<EventDetailData, 'isRegistered' | 'vagasRestantes' | 'inscritos'>
 
 interface EventRegistrationButtonProps {
   event: EventDetailData

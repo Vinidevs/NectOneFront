@@ -23,6 +23,7 @@ export function toPayload(form: EventFormValues): EventPayload {
     preco: form.gratuito ? undefined : Number(form.preco),
     tags,
     status: form.status,
+    comunidadeId: form.comunidadeId || null,
   }
 }
 
@@ -49,5 +50,6 @@ export function toFormValues(event: EventData): EventFormValues {
     preco: event.preco !== null ? event.preco.toFixed(2) : '',
     capacidade: event.capacidade !== null ? String(event.capacidade) : '',
     status: event.status,
+    comunidadeId: event.comunidadeId ?? '',
   }
 }

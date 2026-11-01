@@ -1,0 +1,5554 @@
+﻿
+
+========== FILE: .\.oxlintrc.json ==========
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+  }
+}
+
+
+
+========== FILE: .\.prettierrc.json ==========
+{
+  "semi": false,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "printWidth": 100
+}
+
+
+
+========== FILE: .\AGENTS.md ==========
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+
+
+========== FILE: .\CLAUDE.md ==========
+@AGENTS.md
+
+
+
+========== FILE: .\next.config.ts ==========
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {}
+
+export default nextConfig
+
+
+
+========== FILE: .\package.json ==========
+{
+  "name": "nectone-front",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "oxlint",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/manrope": "^5.3.0",
+    "axios": "^1.20.0",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.46.0",
+    "next": "^16.3.5",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "tailwind-merge": "^3.7.0",
+    "tw-animate-css": "^1.4.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.3",
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "oxlint": "^1.81.0",
+    "prettier": "^3.9.6",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.9.3"
+  }
+}
+
+
+
+========== FILE: .\README.md ==========
+# NectOne — Front
+
+Front-end da plataforma NectOne (organização e descoberta de eventos e comunidades).
+
+> Este repositório contém apenas a **configuração inicial** do projeto (build, roteamento, estilo, cliente HTTP e padrão de componentização). As telas do produto (Autenticação, Eventos, Inscrições, Comunidades, Dashboard) ainda serão implementadas nos próximos sprints.
+
+## Stack e versões
+
+| Camada | Tecnologia | Versão |
+|---|---|---|
+| Runtime | Node.js | v24.18.0 |
+| Linguagem | TypeScript | ^5.9 |
+| Framework | Next.js (App Router) | ^16.3 |
+| UI | React | ^19.2 |
+| Estilo | Tailwind CSS (`@tailwindcss/postcss`) | ^4.3 |
+| Roteamento | next/navigation (nativo do Next.js) | — |
+| Cliente HTTP | Axios | ^1.20 |
+| Ícones | Lucide React | ^1.45 |
+| Lint | oxlint | ^1.81 |
+| Formatação | Prettier | ^3.9 |
+
+## Arquitetura
+
+```
+src/
+  app/
+    page.tsx      # rota raiz "/" (fica direto em app/, não dentro de pages/)
+    layout.tsx    # layout raiz
+    not-found.tsx # 404 global
+    pages/        # todas as outras páginas do produto, 1 pasta por página
+      <feature>/
+        <pagina>/
+          page.tsx              # entrada da rota — Suspense + import lazy do conteúdo
+          <Pagina>PageContent.tsx  # implementação de verdade da página ("use client")
+  api/            # cliente HTTP (axios) com interceptor de token
+  components/
+    ui/           # componentes de UI reutilizáveis e sem estado de negócio (Button, Input, etc)
+    layout/       # estrutura de página (AppLayout, header, etc)
+  hooks/          # hooks reutilizáveis
+  contexts/       # contexto React (ex: autenticação) quando necessário
+  lib/            # utilitários de baixo nível (env, cn, etc)
+  types/          # tipos compartilhados do front
+  utils/          # funções auxiliares específicas de domínio
+```
+
+Componentes de `ui/` são genéricos e reutilizáveis entre páginas; componentes específicos de uma feature devem viver dentro da própria página ou em uma subpasta de `components/` nomeada pela feature conforme o produto crescer.
+
+**Convenção de páginas:** a rota raiz (`/`) é a única que fica direto em `src/app/page.tsx`. Todas as demais páginas do produto ficam em `src/app/pages/<feature>/<pagina>/page.tsx` — isso significa que a URL de cada uma vem com o prefixo `/pages/...` (ex: a tela de login fica em `src/app/pages/autenticacao/login/page.tsx` e responde em `/pages/autenticacao/login`). Dentro de cada pasta de página, o `page.tsx` é só a casca (`Suspense` + `React.lazy` do conteúdo); a implementação de verdade (estado, formulário, chamadas de API) vive num componente `"use client"` separado, ex: `LoginPageContent.tsx`, ao lado do `page.tsx`. Para navegação entre páginas, usar `next/navigation` (`useRouter`, `usePathname`, `redirect`, etc.) e o componente `<Link>` de `next/link` — não usar `react-router-dom`, que não faz mais parte do projeto.
+
+## Como rodar localmente
+
+### Pré-requisitos
+- Node.js 24+
+- Back rodando (ver `../Back/README.md`) para consumir a API
+
+### 1. Instalar dependências
+```bash
+npm install
+```
+
+### 2. Configurar variáveis de ambiente
+```bash
+cp .env.example .env
+```
+Por padrão `NEXT_PUBLIC_API_URL` aponta para `http://localhost:3333` (a API do Back rodando localmente). Variáveis que precisam ficar acessíveis no browser devem começar com `NEXT_PUBLIC_` (convenção do Next.js).
+
+### 3. Rodar em desenvolvimento
+```bash
+npm run dev
+```
+Front disponível em `http://localhost:3000`.
+
+### Outros comandos
+```bash
+npm run build      # gera o build de produção em .next/
+npm run start       # serve o build de produção localmente
+npm run lint        # roda o oxlint
+npm run format       # formata com Prettier
+```
+
+
+
+========== FILE: .\tsconfig.json ==========
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "allowJs": false,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}
+
+
+
+========== FILE: .\src\api\auth.ts ==========
+import { http } from './http'
+
+export interface RegisterPayload {
+  name: string
+  email: string
+  password: string
+  role: string
+}
+
+export interface RegisterResponse {
+  id: string
+  name: string
+  email: string
+  role: string
+  createdAt: string
+  updatedAt: string
+}
+
+export function registerUser(payload: RegisterPayload) {
+  return http.post<RegisterResponse>('/auth/register', payload)
+}
+
+export interface LoginPayload {
+  email: string
+  password: string
+}
+
+export interface LoginResponse {
+  token: string
+  user: RegisterResponse
+}
+
+export function loginUser(payload: LoginPayload) {
+  return http.post<LoginResponse>('/auth/login', payload)
+}
+
+export interface ForgotPasswordPayload {
+  email: string
+}
+
+export interface ForgotPasswordResponse {
+  message: string
+}
+
+export function forgotPassword(payload: ForgotPasswordPayload) {
+  return http.post<ForgotPasswordResponse>('/auth/forgot-password', payload)
+}
+
+export interface ResetPasswordPayload {
+  token: string
+  password: string
+}
+
+export interface ResetPasswordResponse {
+  message: string
+}
+
+export function resetPassword(payload: ResetPasswordPayload) {
+  return http.post<ResetPasswordResponse>('/auth/reset-password', payload)
+}
+
+export function getMe() {
+  return http.get<RegisterResponse>('/auth/me')
+}
+
+
+
+========== FILE: .\src\api\events.ts ==========
+import { http } from './http'
+
+export interface EventoOrganizador {
+  id: string
+  name: string
+  email: string
+}
+
+export type EventStatus = 'published' | 'draft'
+
+/**
+ * Formato devolvido pelo backend em GET /events, GET /events/mine, GET /events/:id,
+ * POST /events e PUT /events/:id — o Prisma inclui sempre o organizador.
+ *
+ * `local` é a cidade/UF (o que a listagem filtra); `endereco` é o logradouro
+ * completo. `preco` chega como número (o backend converte o Decimal).
+ */
+export interface EventData {
+  id: string
+  titulo: string
+  descricao: string
+  categoria: string
+  dataHora: string
+  local: string
+  endereco: string | null
+  capacidade: number | null
+  imagemCapa: string | null
+  gratuito: boolean
+  preco: number | null
+  tags: string[]
+  status: EventStatus
+  contadorVisualizacoes: number
+  organizadorId: string
+  organizador: EventoOrganizador
+  createdAt: string
+  updatedAt: string
+}
+
+/**
+ * GET /events/:id manda também o resumo de inscrições. `isRegistered` só é true
+ * quando a requisição leva o token de quem está inscrito; `vagasRestantes` é
+ * null quando o evento não tem capacidade definida.
+ */
+export interface EventDetailData extends EventData {
+  inscritos: number
+  vagasRestantes: number | null
+  isRegistered: boolean
+}
+
+export interface ListEventsParams {
+  page?: number
+  pageSize?: number
+  categoria?: string
+  local?: string
+  search?: string
+  dataInicio?: string
+  dataFim?: string
+}
+
+export interface ListEventsResponse {
+  data: EventData[]
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+}
+
+/** Campos aceitos por POST /events (ver createEventSchema no backend). */
+export interface EventPayload {
+  titulo: string
+  descricao: string
+  categoria: string
+  dataHora: string
+  local: string
+  endereco?: string
+  capacidade?: number
+  imagemCapa?: string
+  gratuito?: boolean
+  preco?: number
+  tags?: string[]
+  status?: EventStatus
+}
+
+/** Erros por campo devolvidos pelo backend quando o Zod recusa o payload. */
+export type EventFieldIssues = Partial<Record<keyof EventPayload, string[]>>
+
+export function listEvents(params: ListEventsParams = {}) {
+  return http.get<ListEventsResponse>('/events', { params })
+}
+
+export function listMyEvents(params: ListEventsParams = {}) {
+  return http.get<ListEventsResponse>('/events/mine', { params })
+}
+
+export function getEventById(id: string) {
+  return http.get<EventDetailData>(`/events/${id}`)
+}
+
+export function createEvent(payload: EventPayload) {
+  return http.post<EventData>('/events', payload)
+}
+
+export function updateEvent(id: string, payload: Partial<EventPayload>) {
+  return http.put<EventData>(`/events/${id}`, payload)
+}
+
+export function deleteEvent(id: string) {
+  return http.delete<void>(`/events/${id}`)
+}
+
+
+
+========== FILE: .\src\api\http.ts ==========
+import axios from 'axios'
+
+import { env } from '../lib/env'
+
+export const http = axios.create({
+  baseURL: env.apiUrl,
+  withCredentials: true,
+})
+
+http.interceptors.request.use((config) => {
+  if (typeof window !== 'undefined') {
+    const token = window.localStorage.getItem('nectone:token')
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+  }
+  return config
+})
+
+http.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    // Token expirado/inválido: avisa o AuthContext pra deslogar em qualquer lugar do app.
+    // Ignoramos o 401 do próprio /auth/login (credenciais erradas) para não
+    // derrubar o usuário que só errou a senha.
+    if (
+      typeof window !== 'undefined' &&
+      axios.isAxiosError(error) &&
+      error.response?.status === 401 &&
+      !error.config?.url?.includes('/auth/login')
+    ) {
+      window.dispatchEvent(new Event('nectone:unauthorized'))
+    }
+
+    return Promise.reject(error)
+  },
+)
+
+
+========== FILE: .\src\api\registrations.ts ==========
+import axios from 'axios'
+import { http } from './http'
+import type { EventData } from './events'
+
+export type RegistrationStatus = 'CONFIRMADA' | 'CANCELADA'
+
+/** Resposta de POST /events/:id/register (201). */
+export interface RegistrationData {
+  id: string
+  eventoId: string
+  usuarioId: string
+  status: RegistrationStatus
+  createdAt: string
+}
+
+/** Item de GET /users/me/registrations: a inscrição com o evento completo embutido. */
+export interface MyRegistration {
+  id: string
+  status: RegistrationStatus
+  createdAt: string
+  evento: EventData
+}
+
+export interface Participant {
+  id: string
+  status: RegistrationStatus
+  createdAt: string
+  usuario: { id: string; name: string; email: string }
+}
+
+interface Paginated<T> {
+  data: T[]
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+}
+
+export interface ParticipantsResponse extends Paginated<Participant> {
+  evento: { id: string; titulo: string; dataHora: string; capacidade: number | null }
+}
+
+export interface MyRegistrationsParams {
+  page?: number
+  pageSize?: number
+  status?: 'confirmada' | 'cancelada'
+  periodo?: 'futuros' | 'passados'
+}
+
+export function registerForEvent(eventId: string) {
+  return http.post<RegistrationData>(`/events/${eventId}/register`)
+}
+
+export function cancelRegistration(eventId: string) {
+  return http.delete<void>(`/events/${eventId}/register`)
+}
+
+export function listMyRegistrations(params: MyRegistrationsParams = {}) {
+  return http.get<Paginated<MyRegistration>>('/users/me/registrations', { params })
+}
+
+export function listParticipants(eventId: string, params: { page?: number; pageSize?: number } = {}) {
+  return http.get<ParticipantsResponse>(`/events/${eventId}/participants`, { params })
+}
+
+/**
+ * Motivo de recusa do POST /events/:id/register, para o botão reagir além do
+ * toast (ex: virar "Vagas esgotadas" sem precisar recarregar a página).
+ */
+export type RegistrationFailure = 'duplicada' | 'esgotada' | 'outro'
+
+export function registrationFailure(error: unknown): RegistrationFailure {
+  if (!axios.isAxiosError(error) || error.response?.status !== 409) return 'outro'
+  const message = String(error.response.data?.message ?? '').toLowerCase()
+  if (message.includes('inscrit')) return 'duplicada'
+  if (message.includes('vaga') || message.includes('lotad')) return 'esgotada'
+  return 'outro'
+}
+
+/** Mensagem amigável para os toasts de inscrição/cancelamento. */
+export function getRegistrationErrorMessage(error: unknown): string {
+  const motivo = registrationFailure(error)
+  if (motivo === 'duplicada') return 'Você já está inscrito neste evento.'
+  if (motivo === 'esgotada') return 'As vagas para este evento esgotaram.'
+
+  if (axios.isAxiosError(error)) {
+    if (!error.response) return 'Sem conexão com o servidor. Tente novamente.'
+    if (error.response.status === 404) return 'Evento ou inscrição não encontrados.'
+    const message = error.response.data?.message
+    if (typeof message === 'string' && message) return message
+  }
+
+  return 'Não foi possível concluir a operação. Tente novamente.'
+}
+
+
+
+========== FILE: .\src\app\globals.css ==========
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@import '@fontsource/manrope/600.css';
+@import '@fontsource/manrope/700.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+
+:root {
+  color-scheme: dark;
+}
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+
+  --color-nect-violet: #6c4df6;
+  --color-nect-coral: #ff7a3d;
+  --color-nect-lilac: #b8a8ff;
+  --color-nect-gray: #77747f;
+  --color-nect-bg: #111014;
+  --color-nect-white: #fafafc;
+  --color-nect-card: #18171d;
+  --color-nect-border: #26252c;
+}
+
+@utility bg-brand-gradient {
+  background-image: linear-gradient(135deg, var(--color-nect-violet), var(--color-nect-coral));
+}
+
+@utility text-brand-gradient {
+  background-image: linear-gradient(135deg, var(--color-nect-violet), var(--color-nect-coral));
+  background-clip: text;
+  color: transparent;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-nect-bg);
+  color: var(--color-nect-white);
+  font-family: var(--font-sans);
+}
+
+/* Barra de rolagem customizada nas cores da marca.
+   Em @layer base para que a utility .scrollbar-none (em @layer utilities) consiga sobrepor isso. */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-nect-violet) var(--color-nect-bg);
+  }
+
+  ::-webkit-scrollbar {
+    width: 11px;
+    height: 11px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-nect-bg);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--color-nect-violet);
+    background-image: linear-gradient(180deg, var(--color-nect-violet), var(--color-nect-coral));
+    background-clip: padding-box;
+    border: 2px solid var(--color-nect-bg);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-image: linear-gradient(180deg, var(--color-nect-lilac), var(--color-nect-coral));
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: var(--color-nect-bg);
+  }
+}
+
+/* Esconde a barra por completo onde o scroll é só um gesto (ex: chips de categoria) */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes orb-drift-a {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(30px, -40px) scale(1.08); }
+}
+
+@keyframes orb-drift-b {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-25px, 35px) scale(1.05); }
+}
+
+@keyframes constellation-drift {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(8px, -8px); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.95; transform: scale(1.06); }
+}
+
+@utility animate-orb-drift-a {
+  animation: orb-drift-a 16s ease-in-out infinite;
+}
+
+@utility animate-orb-drift-b {
+  animation: orb-drift-b 20s ease-in-out infinite;
+}
+
+@utility animate-constellation-drift {
+  animation: constellation-drift 7s ease-in-out infinite;
+}
+
+@utility animate-pulse-glow {
+  animation: pulse-glow 4s ease-in-out infinite;
+}
+
+/* Respeita a preferência do usuário por menos movimento em toda a UI */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+
+========== FILE: .\src\app\layout.tsx ==========
+import type { Metadata } from 'next'
+import { ToastProvider } from '@/components/ui/ToastProvider'
+import { AuthProvider } from '@/contexts/AuthContext'
+import './globals.css'
+
+export const metadata: Metadata = {
+  title: 'NectOne',
+  description: 'Sistema NectOne',
+}
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <html lang="pt-BR">
+      <body className="bg-nect-bg text-nect-white min-h-screen">
+        <ToastProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </ToastProvider>
+      </body>
+    </html>
+  )
+}
+
+
+========== FILE: .\src\app\not-found.tsx ==========
+import Link from 'next/link'
+
+export default function NotFound() {
+  return (
+    <section className="flex flex-col gap-3">
+      <h1 className="text-2xl font-semibold text-white">Página não encontrada</h1>
+      <Link href="/" className="text-sm text-nect-violet hover:underline">
+        Voltar para o início
+      </Link>
+    </section>
+  )
+}
+
+
+
+========== FILE: .\src\app\page.tsx ==========
+import { redirect } from 'next/navigation'
+import { routes } from '@/lib/routes'
+
+export default function Home() {
+  redirect(routes.autenticacao.login)
+}
+
+
+
+========== FILE: .\src\app\pages\(app)\layout.tsx ==========
+import { ReactNode } from 'react';
+import { AppShell } from '@/components/layout/AppShell';
+
+export default function AppGroupLayout({ children }: { children: ReactNode }) {
+  return <AppShell>{children}</AppShell>;
+}
+
+
+
+========== FILE: .\src\app\pages\(app)\eventos\page.tsx ==========
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
+import { Search } from 'lucide-react';
+import EventCard from '@/components/ui/EventCard';
+import { listEvents, type EventData } from '@/api/events';
+import { useToast } from '@/components/ui/ToastProvider';
+
+const categorias = ['Todos', 'Shows', 'Esportes', 'Cultura', 'Tecnologia', 'Gastronomia'];
+const PAGE_SIZE = 9;
+
+function toISODate(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function SkeletonCard() {
+  return (
+    <div className="animate-pulse overflow-hidden rounded-2xl border border-nect-border bg-nect-card">
+      <div className="h-40 bg-white/5" />
+      <div className="space-y-3 p-5">
+        <div className="h-4 w-3/4 rounded bg-white/5" />
+        <div className="h-3 w-1/2 rounded bg-white/5" />
+        <div className="h-3 w-1/3 rounded bg-white/5" />
+      </div>
+    </div>
+  );
+}
+
+export default function EventListingPage() {
+  const { addToast } = useToast();
+
+  const [busca, setBusca] = useState('');
+  const [buscaDebounced, setBuscaDebounced] = useState('');
+  const [categoriaAtiva, setCategoriaAtiva] = useState('Todos');
+  const [localFiltro, setLocalFiltro] = useState('');
+  const [dataFiltro, setDataFiltro] = useState('');
+
+  const [eventos, setEventos] = useState<EventData[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [carregando, setCarregando] = useState(true);
+  const [carregandoMais, setCarregandoMais] = useState(false);
+
+  // Debounce da busca textual para não disparar uma requisição por tecla
+  useEffect(() => {
+    const timer = setTimeout(() => setBuscaDebounced(busca), 400);
+    return () => clearTimeout(timer);
+  }, [busca]);
+
+  const buscarEventos = useCallback(
+    async (targetPage: number, append: boolean) => {
+      if (append) {
+        setCarregandoMais(true);
+      } else {
+        setCarregando(true);
+      }
+
+      let dataInicio: string | undefined;
+      let dataFim: string | undefined;
+
+      if (dataFiltro) {
+        const hoje = new Date();
+        const fim = new Date(hoje);
+        fim.setDate(fim.getDate() + Number(dataFiltro));
+        dataInicio = toISODate(hoje);
+        dataFim = toISODate(fim);
+      }
+
+      try {
+        const { data } = await listEvents({
+          page: targetPage,
+          pageSize: PAGE_SIZE,
+          search: buscaDebounced || undefined,
+          categoria: categoriaAtiva !== 'Todos' ? categoriaAtiva : undefined,
+          local: localFiltro || undefined,
+          dataInicio,
+          dataFim,
+        });
+
+        setEventos((prev) => (append ? [...prev, ...data.data] : data.data));
+        setPage(data.page);
+        setTotalPages(data.totalPages);
+      } catch {
+        addToast({
+          type: 'error',
+          title: 'Erro ao carregar eventos',
+          description: 'Não foi possível buscar os eventos. Tente novamente.',
+        });
+      } finally {
+        setCarregando(false);
+        setCarregandoMais(false);
+      }
+    },
+    [buscaDebounced, categoriaAtiva, localFiltro, dataFiltro, addToast]
+  );
+
+  // Refaz a busca do zero sempre que algum filtro muda
+  useEffect(() => {
+    buscarEventos(1, false);
+  }, [buscarEventos]);
+
+  const carregarMais = () => {
+    if (carregandoMais || page >= totalPages) return;
+    buscarEventos(page + 1, true);
+  };
+
+  const limparFiltros = () => {
+    setBusca('');
+    setCategoriaAtiva('Todos');
+    setLocalFiltro('');
+    setDataFiltro('');
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl px-5 pb-16 pt-10 md:pt-14">
+
+      {/* Hero Section + Filtros */}
+      <section>
+        <h1 className="font-heading text-3xl font-extrabold leading-tight md:text-5xl">
+          Conecte-se ao
+          <br />
+          <span className="text-nect-violet">que acontece</span>{' '}
+          <span className="text-nect-coral">agora.</span>
+        </h1>
+        <p className="mt-3 max-w-lg text-nect-gray">
+          Descubra shows, feiras e encontros perto de você.
+        </p>
+
+        {/* Container da Barra de Pesquisa e Filtros */}
+        <div className="mt-7 rounded-[20px] border border-nect-border bg-nect-card/70 p-3 shadow-[0_20px_60px_-30px_rgba(0,0,0,.9)] md:p-4">
+          <div className="flex flex-col gap-3 md:flex-row">
+
+            {/* Input de Busca Textual (resolvida pelo backend via param search) */}
+            <div className="flex flex-1 items-center gap-2 rounded-2xl border border-nect-border bg-nect-bg px-4 py-3 transition focus-within:border-nect-violet">
+              <Search className="size-[18px] text-nect-gray" strokeWidth={2} />
+              <input
+                type="text"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Buscar eventos, artistas, empresas..."
+                className="w-full bg-transparent text-sm text-nect-white outline-none placeholder:text-nect-gray"
+              />
+            </div>
+
+            {/* Filtro de Local */}
+            <select
+              value={localFiltro}
+              onChange={(e) => setLocalFiltro(e.target.value)}
+              className="cursor-pointer rounded-2xl border border-nect-border bg-nect-bg px-4 py-3 text-sm text-nect-white outline-none focus:border-nect-violet"
+            >
+              <option value="">Todos os locais</option>
+              <option value="São Paulo, SP">São Paulo, SP</option>
+              <option value="Rio de Janeiro, RJ">Rio de Janeiro, RJ</option>
+              <option value="Fortaleza, CE">Fortaleza, CE</option>
+            </select>
+
+            {/* Filtro de Data */}
+            <select
+              value={dataFiltro}
+              onChange={(e) => setDataFiltro(e.target.value)}
+              className="cursor-pointer rounded-2xl border border-nect-border bg-nect-bg px-4 py-3 text-sm text-nect-white outline-none focus:border-nect-violet"
+            >
+              <option value="">Qualquer data</option>
+              <option value="7">Próximos 7 dias</option>
+              <option value="30">Próximos 30 dias</option>
+            </select>
+
+          </div>
+
+          {/* Chips de Categoria */}
+          <div className="mt-3 flex gap-2 overflow-x-auto scrollbar-none">
+            {categorias.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setCategoriaAtiva(cat)}
+                className={`cursor-pointer whitespace-nowrap rounded-full border px-4 py-2 text-sm transition-all duration-200 ${
+                  categoriaAtiva === cat
+                    ? 'border-nect-violet bg-nect-violet font-semibold text-nect-white'
+                    : 'border-nect-border text-nect-gray hover:text-nect-white'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Listagem de Resultados */}
+      <section className="mt-10">
+        <div className="mb-5 flex items-baseline justify-between">
+          <h2 className="font-heading text-xl font-extrabold">Em alta na sua região</h2>
+          {!carregando && (
+            <span className="text-sm text-nect-gray">
+              {eventos.length} evento{eventos.length !== 1 ? 's' : ''}
+            </span>
+          )}
+        </div>
+
+        {carregando ? (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <SkeletonCard key={i} />
+            ))}
+          </div>
+        ) : eventos.length > 0 ? (
+          <>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {eventos.map((evento, index) => (
+                <div
+                  key={evento.id}
+                  className="motion-safe:fill-mode-both motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 duration-500"
+                  style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
+                >
+                  <EventCard evento={evento} />
+                </div>
+              ))}
+            </div>
+
+            {page < totalPages && (
+              <div className="mt-8 flex justify-center">
+                <button
+                  onClick={carregarMais}
+                  disabled={carregandoMais}
+                  className="cursor-pointer rounded-full border border-nect-border px-6 py-2.5 text-sm font-semibold text-nect-white transition-colors duration-200 hover:border-nect-violet disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {carregandoMais ? 'Carregando...' : 'Carregar mais eventos'}
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          /* Estado Vazio (Empty State) */
+          <div className="py-20 text-center">
+            <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-nect-border text-nect-gray">
+              <Search className="size-[22px]" strokeWidth={1.8} />
+            </div>
+            <p className="mt-4 font-heading text-lg font-extrabold">Nenhum evento encontrado</p>
+            <p className="mt-1 text-sm text-nect-gray">Tente ajustar a busca ou limpar os filtros.</p>
+            <button
+              onClick={limparFiltros}
+              className="mt-5 cursor-pointer rounded-full border border-nect-violet px-5 py-2 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white"
+            >
+              Limpar filtros
+            </button>
+          </div>
+        )}
+      </section>
+
+    </div>
+  );
+}
+
+
+
+========== FILE: .\src\app\pages\(app)\eventos\criar\page.tsx ==========
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import axios from 'axios'
+import { routes } from '@/lib/routes'
+import { OrganizerRoute } from '@/components/auth/OrganizerRoute'
+import { createEvent, type EventFieldIssues } from '@/api/events'
+import { useToast } from '@/components/ui/ToastProvider'
+import { EventForm, issuesParaErros, type EventFormValues } from '@/components/eventos/EventForm'
+import { EventFormPage } from '@/components/eventos/EventFormPage'
+import { toPayload } from '@/components/eventos/eventFormValues'
+
+export default function CriarEventoPage() {
+  return (
+    <OrganizerRoute>
+      <CriarEvento />
+    </OrganizerRoute>
+  )
+}
+
+function CriarEvento() {
+  const router = useRouter()
+  const { addToast } = useToast()
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [serverErrors, setServerErrors] = useState({})
+
+  async function handleCreate(values: EventFormValues) {
+    setIsSubmitting(true)
+    setServerErrors({})
+
+    try {
+      const { data } = await createEvent(toPayload(values))
+
+      addToast({
+        type: 'success',
+        title: values.status === 'draft' ? 'Rascunho salvo!' : 'Evento criado com sucesso!',
+        description:
+          values.status === 'draft'
+            ? 'Ele fica visível só para você até ser publicado.'
+            : 'Seu evento já aparece na listagem.',
+      })
+
+      router.push(routes.gestaoEvento(data.id))
+    } catch (error) {
+      const resposta = axios.isAxiosError(error) ? error.response?.data : undefined
+      const issues = resposta?.issues as EventFieldIssues | undefined
+
+      setServerErrors(issuesParaErros(issues))
+      addToast({
+        type: 'error',
+        title: 'Não foi possível criar o evento',
+        description:
+          (resposta?.message as string | undefined) ?? 'Verifique os dados e tente novamente.',
+      })
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <EventFormPage title="Criar evento" backHref={routes.meusEventos}>
+      <EventForm
+        submitLabel="Criar evento"
+        isSubmitting={isSubmitting}
+        serverErrors={serverErrors}
+        onSubmit={handleCreate}
+        onCancel={() => router.push(routes.meusEventos)}
+        onInvalid={() =>
+          addToast({
+            type: 'error',
+            title: 'Revise os campos destacados',
+            description: 'Alguns campos precisam ser corrigidos antes de continuar.',
+          })
+        }
+      />
+    </EventFormPage>
+  )
+}
+
+
+========== FILE: .\src\app\pages\(app)\eventos\[id]\page.tsx ==========
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useParams } from 'next/navigation'
+import Link from 'next/link'
+import axios from 'axios'
+import { ArrowLeft, Calendar, Eye, MapPin, Pencil, Ticket, Users } from 'lucide-react'
+import { formatarPreco } from '@/lib/formatters'
+import { capaBackground } from '@/lib/capa'
+import { getEventById, type EventDetailData } from '@/api/events'
+import { useAuth } from '@/contexts/AuthContext'
+import { EventStateMessage } from '@/components/eventos/EventStateMessage'
+import { EventRegistrationButton } from '@/components/eventos/EventRegistrationButton'
+import { routes } from '@/lib/routes'
+
+type RequestState = 'loading' | 'success' | 'not-found' | 'error'
+
+function DetalheSkeleton() {
+  return (
+    <div className="mx-auto max-w-3xl animate-pulse px-5 pb-16 pt-10 md:pt-14">
+      <div className="h-64 w-full rounded-2xl bg-white/5" />
+      <div className="mt-6 h-6 w-24 rounded-full bg-white/5" />
+      <div className="mt-3 h-9 w-2/3 rounded bg-white/5" />
+      <div className="mt-6 space-y-3">
+        <div className="h-4 w-1/2 rounded bg-white/5" />
+        <div className="h-4 w-1/3 rounded bg-white/5" />
+        <div className="h-4 w-1/4 rounded bg-white/5" />
+      </div>
+    </div>
+  )
+}
+
+export default function EventoDetalhePage() {
+  const params = useParams<{ id: string }>()
+  const { user, status: authStatus } = useAuth()
+
+  const [event, setEvent] = useState<EventDetailData | null>(null)
+  const [status, setStatus] = useState<RequestState>('loading')
+
+  // A resposta muda conforme quem está logado (isRegistered), então espera a
+  // sessão resolver antes de buscar: buscar antes e de novo depois contaria duas
+  // visualizações. Trocar de conta busca outra vez.
+  const viewerId = authStatus === 'loading' ? undefined : (user?.id ?? null)
+
+  useEffect(() => {
+    if (viewerId === undefined) return
+    let active = true
+
+    async function loadEvent() {
+      setStatus('loading')
+
+      try {
+        const { data } = await getEventById(params.id)
+        if (active) {
+          setEvent(data)
+          setStatus('success')
+        }
+      } catch (error) {
+        if (!active) return
+
+        if (axios.isAxiosError(error) && error.response?.status === 404) {
+          setStatus('not-found')
+        } else {
+          setStatus('error')
+        }
+      }
+    }
+
+    loadEvent()
+
+    return () => {
+      active = false
+    }
+  }, [params.id, viewerId])
+
+  if (status === 'loading') {
+    return <DetalheSkeleton />
+  }
+
+  if (status === 'not-found') {
+    return (
+      <EventStateMessage
+        title="Evento não encontrado"
+        description="O evento que você está procurando não existe ou foi removido."
+      >
+        <Link
+          href={routes.eventos.lista}
+          className="mt-4 cursor-pointer rounded-full border border-nect-violet px-5 py-2 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white"
+        >
+          Ver todos os eventos
+        </Link>
+      </EventStateMessage>
+    )
+  }
+
+  if (status === 'error' || !event) {
+    return (
+      <EventStateMessage
+        title="Não foi possível carregar o evento"
+        description="Tente novamente em instantes."
+      />
+    )
+  }
+
+  const dataObj = new Date(event.dataHora)
+  const dataFormatada = new Intl.DateTimeFormat('pt-BR', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+  }).format(dataObj)
+
+  const ehOrganizadorDono = user?.id === event.organizadorId
+
+  return (
+    <div className="mx-auto max-w-3xl px-5 pb-16 pt-10 md:pt-14">
+      <Link
+        href={routes.eventos.lista}
+        className="inline-flex cursor-pointer items-center gap-2 text-sm text-nect-gray transition-colors duration-200 hover:text-nect-white"
+      >
+        <ArrowLeft className="size-4" />
+        Voltar para eventos
+      </Link>
+
+      <article className="mt-5 overflow-hidden rounded-2xl border border-nect-border bg-nect-card shadow-[0_18px_40px_-28px_rgba(0,0,0,1)]">
+        <div
+          className="h-56 w-full bg-cover bg-center md:h-72"
+          style={{
+            backgroundImage: capaBackground(event.imagemCapa),
+          }}
+        />
+
+        <div className="flex flex-col gap-6 p-5 md:p-8">
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="w-fit rounded-full border border-nect-violet/20 bg-nect-violet/10 px-3 py-1 text-xs font-medium text-nect-lilac">
+                {event.categoria}
+              </span>
+
+              {event.status === 'draft' && (
+                <span className="w-fit rounded-full border border-nect-coral/30 bg-nect-coral/10 px-3 py-1 text-xs font-medium text-nect-coral">
+                  Rascunho
+                </span>
+              )}
+
+              {ehOrganizadorDono && (
+                <Link
+                  href={routes.gestaoEvento(event.id)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 text-xs font-semibold text-nect-white transition-colors duration-200 hover:bg-white/10"
+                >
+                  <Pencil className="size-3.5" />
+                  Gerenciar evento
+                </Link>
+              )}
+            </div>
+
+            <h1 className="font-heading text-3xl font-extrabold leading-tight text-nect-white md:text-4xl">
+              {event.titulo}
+            </h1>
+          </div>
+
+          <div className="grid gap-3 text-sm text-nect-white sm:grid-cols-2">
+            <div className="flex items-center gap-2">
+              <Calendar className="size-4 shrink-0 text-nect-violet" />
+              <span>{dataFormatada}</span>
+            </div>
+            <div className="flex items-start gap-2">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-nect-violet" />
+              <span>
+                {event.local}
+                {event.endereco && (
+                  <span className="block text-xs text-nect-gray">{event.endereco}</span>
+                )}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Ticket className="size-4 shrink-0 text-nect-violet" />
+              <span className={event.gratuito ? 'font-semibold text-nect-coral' : undefined}>
+                {event.gratuito || event.preco === null ? 'Gratuito' : formatarPreco(event.preco)}
+              </span>
+            </div>
+            {event.capacidade !== null && (
+              <div className="flex items-center gap-2">
+                <Users className="size-4 shrink-0 text-nect-violet" />
+                <span>
+                  {event.vagasRestantes === 0
+                    ? `Esgotado · ${event.capacidade} vagas`
+                    : `${event.vagasRestantes} de ${event.capacidade} vagas restantes`}
+                </span>
+              </div>
+            )}
+            <div className="flex items-center gap-2">
+              <Eye className="size-4 shrink-0 text-nect-violet" />
+              <span>
+                {event.contadorVisualizacoes} visualizaç
+                {event.contadorVisualizacoes === 1 ? 'ão' : 'ões'}
+              </span>
+            </div>
+          </div>
+
+          <EventRegistrationButton
+            event={event}
+            onChange={(resumo) => setEvent((atual) => (atual ? { ...atual, ...resumo } : atual))}
+          />
+
+          <div>
+            <h2 className="font-heading text-sm font-extrabold uppercase tracking-wide text-nect-gray">
+              Sobre o evento
+            </h2>
+            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-nect-white/90">
+              {event.descricao}
+            </p>
+
+            {event.tags.length > 0 && (
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {event.tags.map((tag) => (
+                  <li
+                    key={tag}
+                    className="rounded-full border border-nect-border px-3 py-1 text-xs text-nect-gray"
+                  >
+                    #{tag}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 border-t border-nect-border pt-5">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-gradient font-heading text-xs font-bold text-nect-white">
+              {event.organizador.name
+                .split(' ')
+                .slice(0, 2)
+                .map((parte) => parte[0])
+                .join('')
+                .toUpperCase()}
+            </span>
+            <div>
+              <p className="text-xs text-nect-gray">Organizado por</p>
+              <p className="text-sm font-medium text-nect-white">{event.organizador.name}</p>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  )
+}
+
+
+========== FILE: .\src\app\pages\(app)\meus-eventos\page.tsx ==========
+'use client'
+
+import { useState, useEffect, useCallback } from 'react'
+import Link from 'next/link'
+import { ChevronRight, Plus } from 'lucide-react'
+import { listMyEvents, type EventData } from '@/api/events'
+import { useToast } from '@/components/ui/ToastProvider'
+import { OrganizerRoute } from '@/components/auth/OrganizerRoute'
+import { routes } from '@/lib/routes'
+
+function SkeletonRow() {
+  return (
+    <div className="animate-pulse rounded-2xl border border-nect-border bg-nect-card/70 p-5">
+      <div className="h-3 w-24 rounded bg-white/5" />
+      <div className="mt-3 h-5 w-2/3 rounded bg-white/5" />
+      <div className="mt-2 h-3 w-1/3 rounded bg-white/5" />
+    </div>
+  )
+}
+
+export default function MeusEventosPage() {
+  return (
+    <OrganizerRoute>
+      <MeusEventos />
+    </OrganizerRoute>
+  )
+}
+
+function MeusEventos() {
+  const { addToast } = useToast()
+
+  const [eventos, setEventos] = useState<EventData[]>([])
+  const [carregando, setCarregando] = useState(true)
+
+  const fetchMeusEventos = useCallback(async () => {
+    setCarregando(true)
+    try {
+      const { data } = await listMyEvents({ page: 1, pageSize: 50 })
+      setEventos(data.data)
+    } catch {
+      // 401 é tratado automaticamente pelo interceptor + AuthContext (desloga e redireciona).
+      // Qualquer outro erro (rede, 500) cai aqui:
+      addToast({
+        type: 'error',
+        title: 'Erro ao carregar eventos',
+        description: 'Não foi possível buscar os seus eventos. Tente novamente.',
+      })
+    } finally {
+      setCarregando(false)
+    }
+  }, [addToast])
+
+  useEffect(() => {
+    fetchMeusEventos()
+  }, [fetchMeusEventos])
+
+  return (
+    <div className="mx-auto max-w-6xl px-5 pb-16 pt-10 md:pt-14">
+
+      {/* Cabeçalho */}
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h1 className="font-heading text-3xl font-extrabold md:text-4xl">
+            Meus <span className="text-nect-violet">Eventos</span>
+          </h1>
+          <p className="mt-1 text-sm text-nect-gray">
+            Gerencie os eventos criados por você na plataforma NectOne.
+          </p>
+        </div>
+
+        <Link
+          href={routes.eventos.criar}
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform duration-200 hover:-translate-y-px active:translate-y-0"
+        >
+          <Plus className="size-4" />
+          Criar novo evento
+        </Link>
+      </div>
+
+      {/* Lista de Eventos */}
+      <section className="mt-10">
+        {carregando ? (
+          <div className="grid gap-4">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <SkeletonRow key={i} />
+            ))}
+          </div>
+        ) : eventos.length > 0 ? (
+          <div className="grid gap-4">
+            {eventos.map((evento) => (
+              <Link
+                key={evento.id}
+                href={routes.gestaoEvento(evento.id)}
+                className="group flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-nect-border bg-nect-card/70 p-5 transition-colors duration-200 hover:border-nect-violet/50"
+              >
+                <div className="min-w-0">
+                  <div className="mb-1 flex flex-wrap items-center gap-2">
+                    <span className="rounded-full border border-nect-violet/20 bg-nect-violet/10 px-2.5 py-0.5 text-xs font-medium text-nect-lilac">
+                      {evento.categoria}
+                    </span>
+                    {evento.status === 'draft' && (
+                      <span className="rounded-full border border-nect-coral/30 bg-nect-coral/10 px-2.5 py-0.5 text-xs font-medium text-nect-coral">
+                        Rascunho
+                      </span>
+                    )}
+                    <span className="text-xs text-nect-gray">• {evento.local}</span>
+                  </div>
+                  <h3 className="truncate font-heading text-lg font-extrabold text-nect-white">{evento.titulo}</h3>
+                  <p className="mt-1 text-xs text-nect-gray">
+                    Data: {new Date(evento.dataHora).toLocaleDateString('pt-BR')} às{' '}
+                    {new Date(evento.dataHora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                  </p>
+                </div>
+
+                <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-nect-gray transition-colors duration-200 group-hover:text-nect-lilac">
+                  <span className="hidden sm:inline">Gerenciar</span>
+                  <ChevronRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="py-20 text-center text-nect-gray">
+            <p className="font-heading text-lg font-extrabold text-nect-white">Ainda não criou nenhum evento</p>
+            <p className="mt-1 text-sm">Crie o seu primeiro evento para começar a gerenciar na plataforma.</p>
+            <Link
+              href={routes.eventos.criar}
+              className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-full border border-nect-violet px-5 py-2 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white"
+            >
+              <Plus className="size-4" />
+              Criar meu primeiro evento
+            </Link>
+          </div>
+        )}
+      </section>
+
+    </div>
+  )
+}
+
+
+========== FILE: .\src\app\pages\(app)\meus-eventos\[id]\page.tsx ==========
+'use client'
+
+import { Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import Link from 'next/link'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import axios from 'axios'
+import {
+  ArrowLeft,
+  Calendar,
+  ExternalLink,
+  Eye,
+  MapPin,
+  Pencil,
+  Tag,
+  Ticket,
+  Trash2,
+  Users,
+} from 'lucide-react'
+import {
+  deleteEvent,
+  getEventById,
+  updateEvent,
+  type EventDetailData,
+  type EventFieldIssues,
+} from '@/api/events'
+import { useAuth } from '@/contexts/AuthContext'
+import { OrganizerRoute } from '@/components/auth/OrganizerRoute'
+import { EventStateMessage } from '@/components/eventos/EventStateMessage'
+import { EventForm, issuesParaErros, type EventFormValues } from '@/components/eventos/EventForm'
+import { toFormValues, toPayload } from '@/components/eventos/eventFormValues'
+import { ParticipantesLista } from '@/components/eventos/ParticipantesLista'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
+import { useToast } from '@/components/ui/ToastProvider'
+import { capaBackground } from '@/lib/capa'
+import { formatarPreco } from '@/lib/formatters'
+import { cn } from '@/lib/utils'
+import { routes } from '@/lib/routes'
+
+type LoadStatus = 'loading' | 'ready' | 'not-found' | 'forbidden' | 'error'
+type Aba = 'detalhes' | 'participantes'
+
+const dataLonga = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeStyle: 'short' })
+const dataCurta = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+
+export default function GestaoEventoPage() {
+  return (
+    <OrganizerRoute>
+      {/* useSearchParams (aba/edição na URL) precisa de um Suspense acima dele. */}
+      <Suspense fallback={<GestaoSkeleton />}>
+        <GestaoEvento />
+      </Suspense>
+    </OrganizerRoute>
+  )
+}
+
+function GestaoSkeleton() {
+  return (
+    <div className="mx-auto max-w-5xl animate-pulse px-5 pb-16 pt-10 md:pt-14">
+      <div className="h-4 w-32 rounded bg-white/5" />
+      <div className="mt-6 h-9 w-2/3 rounded bg-white/5" />
+      <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-20 rounded-2xl bg-white/5" />
+        ))}
+      </div>
+      <div className="mt-8 h-64 rounded-2xl bg-white/5" />
+    </div>
+  )
+}
+
+function VoltarParaMeusEventos() {
+  return (
+    <Link
+      href={routes.meusEventos}
+      className="mt-4 cursor-pointer rounded-full border border-nect-violet px-5 py-2 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white"
+    >
+      Voltar para meus eventos
+    </Link>
+  )
+}
+
+function GestaoEvento() {
+  const params = useParams<{ id: string }>()
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const { user } = useAuth()
+  const { addToast } = useToast()
+
+  const aba: Aba = searchParams.get('aba') === 'participantes' ? 'participantes' : 'detalhes'
+  const editando = aba === 'detalhes' && searchParams.get('editar') === '1'
+
+  const [event, setEvent] = useState<EventDetailData | null>(null)
+  const [status, setStatus] = useState<LoadStatus>('loading')
+  const [salvando, setSalvando] = useState(false)
+  const [serverErrors, setServerErrors] = useState({})
+  const [confirmandoExclusao, setConfirmandoExclusao] = useState(false)
+  const [excluindo, setExcluindo] = useState(false)
+
+  // Aba e modo de edição moram na URL: recarregar ou compartilhar o link mantém a tela.
+  const irPara = useCallback(
+    (opcoes: { aba?: 'participantes'; editar?: boolean }) =>
+      router.replace(routes.gestaoEvento(params.id, opcoes), { scroll: false }),
+    [router, params.id],
+  )
+
+  const carregar = useCallback(async () => {
+    const { data } = await getEventById(params.id)
+    setEvent(data)
+    return data
+  }, [params.id])
+
+  useEffect(() => {
+    let active = true
+
+    carregar()
+      .then((data) => {
+        if (!active) return
+        // Espelha o ownershipMiddleware: a página é só do organizador dono.
+        setStatus(data.organizadorId === user?.id ? 'ready' : 'forbidden')
+      })
+      .catch((error) => {
+        if (!active) return
+        setStatus(axios.isAxiosError(error) && error.response?.status === 404 ? 'not-found' : 'error')
+      })
+
+    return () => {
+      active = false
+    }
+  }, [carregar, user?.id])
+
+  async function salvar(values: EventFormValues) {
+    setSalvando(true)
+    setServerErrors({})
+
+    try {
+      await updateEvent(params.id, toPayload(values))
+      await carregar()
+      addToast({
+        type: 'success',
+        title: 'Evento atualizado!',
+        description: 'As alterações já estão valendo.',
+      })
+      irPara({})
+    } catch (error) {
+      const resposta = axios.isAxiosError(error) ? error.response?.data : undefined
+      setServerErrors(issuesParaErros(resposta?.issues as EventFieldIssues | undefined))
+      addToast({
+        type: 'error',
+        title: 'Não foi possível salvar as alterações',
+        description: (resposta?.message as string | undefined) ?? 'Verifique os dados e tente novamente.',
+      })
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  async function excluir() {
+    if (!event) return
+    setExcluindo(true)
+
+    try {
+      await deleteEvent(event.id)
+      addToast({
+        type: 'success',
+        title: 'Evento excluído',
+        description: `"${event.titulo}" foi excluído com sucesso.`,
+      })
+      router.push(routes.meusEventos)
+    } catch {
+      addToast({
+        type: 'error',
+        title: 'Erro ao excluir',
+        description: 'Não foi possível excluir o evento. Tente novamente.',
+      })
+      setExcluindo(false)
+      setConfirmandoExclusao(false)
+    }
+  }
+
+  if (status === 'loading') return <GestaoSkeleton />
+
+  if (status === 'not-found') {
+    return (
+      <EventStateMessage title="Evento não encontrado" description="O evento não existe ou foi removido.">
+        <VoltarParaMeusEventos />
+      </EventStateMessage>
+    )
+  }
+
+  if (status === 'forbidden') {
+    return (
+      <EventStateMessage
+        title="Acesso restrito"
+        description="Somente o organizador dono deste evento pode gerenciá-lo."
+      >
+        <VoltarParaMeusEventos />
+      </EventStateMessage>
+    )
+  }
+
+  if (status === 'error' || !event) {
+    return (
+      <EventStateMessage title="Não foi possível carregar o evento" description="Tente novamente em instantes.">
+        <VoltarParaMeusEventos />
+      </EventStateMessage>
+    )
+  }
+
+  const encerrado = new Date(event.dataHora).getTime() < Date.now()
+  const ocupacao = event.capacidade ? Math.min(Math.round((event.inscritos / event.capacidade) * 100), 100) : null
+
+  return (
+    <div className="mx-auto max-w-5xl px-5 pb-16 pt-10 md:pt-14">
+      <Link
+        href={routes.meusEventos}
+        className="inline-flex cursor-pointer items-center gap-2 text-sm text-nect-gray transition-colors duration-200 hover:text-nect-white"
+      >
+        <ArrowLeft className="size-4" />
+        Meus eventos
+      </Link>
+
+      {/* Cabeçalho */}
+      <div className="mt-5 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full border border-nect-violet/20 bg-nect-violet/10 px-3 py-1 text-xs font-medium text-nect-lilac">
+              {event.categoria}
+            </span>
+            {event.status === 'draft' ? (
+              <span className="rounded-full border border-nect-coral/30 bg-nect-coral/10 px-3 py-1 text-xs font-medium text-nect-coral">
+                Rascunho
+              </span>
+            ) : (
+              <span className="rounded-full border border-nect-border bg-white/5 px-3 py-1 text-xs font-medium text-nect-white">
+                Publicado
+              </span>
+            )}
+            {encerrado && (
+              <span className="rounded-full border border-nect-border px-3 py-1 text-xs font-medium text-nect-gray">
+                Encerrado
+              </span>
+            )}
+          </div>
+          <h1 className="mt-3 break-words font-heading text-3xl font-extrabold leading-tight text-nect-white md:text-4xl">
+            {event.titulo}
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {!editando && (
+            <button
+              type="button"
+              onClick={() => irPara({ editar: true })}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-brand-gradient px-5 py-2.5 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform duration-200 hover:-translate-y-px active:translate-y-0"
+            >
+              <Pencil className="size-4" />
+              Editar
+            </button>
+          )}
+          <Link
+            href={routes.eventos.detalhe(event.id)}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-nect-border bg-white/5 px-5 py-2.5 text-sm font-semibold text-nect-white transition-colors duration-200 hover:bg-white/10"
+          >
+            <ExternalLink className="size-4" />
+            Ver página pública
+          </Link>
+          <button
+            type="button"
+            onClick={() => setConfirmandoExclusao(true)}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-nect-coral/30 bg-nect-coral/10 px-5 py-2.5 text-sm font-semibold text-nect-coral transition-colors duration-200 hover:bg-nect-coral/20"
+          >
+            <Trash2 className="size-4" />
+            Excluir
+          </button>
+        </div>
+      </div>
+
+      {/* Números do evento */}
+      <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Indicador icone={<Calendar className="size-4" />} rotulo="Data">
+          <span className="text-base">{dataCurta.format(new Date(event.dataHora))}</span>
+        </Indicador>
+        <Indicador icone={<Users className="size-4" />} rotulo="Inscritos">
+          {event.capacidade ? `${event.inscritos}/${event.capacidade}` : event.inscritos}
+        </Indicador>
+        <Indicador icone={<Ticket className="size-4" />} rotulo="Ocupação">
+          {ocupacao === null ? (
+            <span className="text-sm text-nect-gray">Sem limite de vagas</span>
+          ) : (
+            <>
+              <span className="text-nect-violet">{ocupacao}%</span>
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/5">
+                <div className="h-full rounded-full bg-brand-gradient" style={{ width: `${ocupacao}%` }} />
+              </div>
+            </>
+          )}
+        </Indicador>
+        <Indicador icone={<Eye className="size-4" />} rotulo="Visualizações">
+          {event.contadorVisualizacoes}
+        </Indicador>
+      </div>
+
+      {/* Abas */}
+      <div role="tablist" aria-label="Seções do evento" className="mt-10 flex gap-6 border-b border-nect-border">
+        <AbaBotao ativa={aba === 'detalhes'} onClick={() => irPara({})}>
+          Detalhes
+        </AbaBotao>
+        <AbaBotao ativa={aba === 'participantes'} onClick={() => irPara({ aba: 'participantes' })}>
+          Participantes
+          <span className="ml-2 rounded-full bg-white/5 px-2 py-0.5 text-xs text-nect-gray">{event.inscritos}</span>
+        </AbaBotao>
+      </div>
+
+      <section role="tabpanel" className="mt-6">
+        {aba === 'participantes' ? (
+          <ParticipantesLista eventoId={event.id} />
+        ) : editando ? (
+          <EventForm
+            initialValues={toFormValues(event)}
+            submitLabel="Salvar alterações"
+            isSubmitting={salvando}
+            serverErrors={serverErrors}
+            onSubmit={salvar}
+            onCancel={() => {
+              setServerErrors({})
+              irPara({})
+            }}
+            onInvalid={() =>
+              addToast({
+                type: 'error',
+                title: 'Revise os campos destacados',
+                description: 'Alguns campos precisam ser corrigidos antes de continuar.',
+              })
+            }
+          />
+        ) : (
+          <DetalhesEvento event={event} />
+        )}
+      </section>
+
+      <ConfirmModal
+        isOpen={confirmandoExclusao}
+        title="Excluir evento"
+        description={
+          <>
+            Tem certeza que deseja excluir o evento <strong className="text-nect-white">{event.titulo}</strong>? As
+            inscrições dele também serão removidas. Esta ação não pode ser desfeita.
+          </>
+        }
+        confirmLabel="Sim, excluir"
+        variant="danger"
+        isLoading={excluindo}
+        onConfirm={excluir}
+        onCancel={() => setConfirmandoExclusao(false)}
+      />
+    </div>
+  )
+}
+
+function Indicador({ icone, rotulo, children }: { icone: ReactNode; rotulo: string; children: ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-nect-border bg-nect-card/70 px-4 py-3.5">
+      <span className="flex items-center gap-1.5 text-xs text-nect-gray">
+        <span className="text-nect-violet">{icone}</span>
+        {rotulo}
+      </span>
+      <div className="mt-1.5 font-heading text-xl font-extrabold text-nect-white">{children}</div>
+    </div>
+  )
+}
+
+function AbaBotao({ ativa, onClick, children }: { ativa: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={ativa}
+      onClick={onClick}
+      className={cn(
+        'relative -mb-px flex cursor-pointer items-center border-b-2 pb-3 text-sm font-semibold transition-colors duration-200',
+        ativa ? 'border-nect-violet text-nect-white' : 'border-transparent text-nect-gray hover:text-nect-white',
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
+function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs font-medium uppercase tracking-wide text-nect-gray">{rotulo}</dt>
+      <dd className="mt-1 text-sm text-nect-white">{children}</dd>
+    </div>
+  )
+}
+
+function DetalhesEvento({ event }: { event: EventDetailData }) {
+  return (
+    <div className="grid gap-6 md:grid-cols-3">
+      <div className="overflow-hidden rounded-2xl border border-nect-border bg-nect-card/70 md:col-span-2">
+        <div className="h-48 bg-cover bg-center md:h-56" style={{ backgroundImage: capaBackground(event.imagemCapa) }} />
+        <div className="p-5 md:p-6">
+          <h2 className="font-heading text-sm font-extrabold uppercase tracking-wide text-nect-gray">Sobre o evento</h2>
+          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-nect-white/90">{event.descricao}</p>
+
+          {event.tags.length > 0 && (
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {event.tags.map((tag) => (
+                <li key={tag} className="rounded-full border border-nect-border px-3 py-1 text-xs text-nect-gray">
+                  #{tag}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <dl className="h-fit space-y-5 rounded-2xl border border-nect-border bg-nect-card/70 p-5 md:p-6">
+        <Campo rotulo="Data e horário">{dataLonga.format(new Date(event.dataHora))}</Campo>
+        <Campo rotulo="Local">
+          <span className="flex items-start gap-1.5">
+            <MapPin className="mt-0.5 size-4 shrink-0 text-nect-violet" />
+            <span>
+              {event.local}
+              {event.endereco && <span className="block text-xs text-nect-gray">{event.endereco}</span>}
+            </span>
+          </span>
+        </Campo>
+        <Campo rotulo="Ingresso">
+          <span className={event.gratuito ? 'font-semibold text-nect-coral' : undefined}>
+            {event.gratuito || event.preco === null ? 'Gratuito' : formatarPreco(event.preco)}
+          </span>
+        </Campo>
+        <Campo rotulo="Capacidade">
+          {event.capacidade === null
+            ? 'Sem limite de vagas'
+            : `${event.capacidade} vagas · ${event.vagasRestantes} restantes`}
+        </Campo>
+        <Campo rotulo="Categoria">
+          <span className="flex items-center gap-1.5">
+            <Tag className="size-4 text-nect-violet" />
+            {event.categoria}
+          </span>
+        </Campo>
+        <Campo rotulo="Visibilidade">
+          {event.status === 'draft' ? 'Rascunho, visível só para você' : 'Publicado na listagem'}
+        </Campo>
+      </dl>
+    </div>
+  )
+}
+
+
+
+========== FILE: .\src\app\pages\(app)\minhas-inscricoes\page.tsx ==========
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { ArrowRight, CalendarClock, Ticket } from 'lucide-react'
+import EventCard from '@/components/ui/EventCard'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
+import { useToast } from '@/components/ui/ToastProvider'
+import { listMyRegistrations, type MyRegistration } from '@/api/registrations'
+import { routes } from '@/lib/routes'
+
+const PAGE_SIZE = 12
+
+type Periodo = 'futuros' | 'passados'
+
+interface Grupo {
+  itens: MyRegistration[]
+  page: number
+  total: number
+  totalPages: number
+}
+
+const grupoVazio: Grupo = { itens: [], page: 0, total: 0, totalPages: 0 }
+
+export default function MinhasInscricoesPage() {
+  return (
+    <ProtectedRoute>
+      <MinhasInscricoes />
+    </ProtectedRoute>
+  )
+}
+
+function SkeletonCard() {
+  return (
+    <div className="animate-pulse overflow-hidden rounded-2xl border border-nect-border bg-nect-card">
+      <div className="h-40 bg-white/5" />
+      <div className="space-y-3 p-5">
+        <div className="h-4 w-3/4 rounded bg-white/5" />
+        <div className="h-3 w-1/2 rounded bg-white/5" />
+        <div className="h-3 w-1/3 rounded bg-white/5" />
+      </div>
+    </div>
+  )
+}
+
+function MinhasInscricoes() {
+  const { addToast } = useToast()
+
+  const [grupos, setGrupos] = useState<Record<Periodo, Grupo>>({ futuros: grupoVazio, passados: grupoVazio })
+  const [aba, setAba] = useState<Periodo>('futuros')
+  const [carregando, setCarregando] = useState(true)
+  const [carregandoMais, setCarregandoMais] = useState(false)
+
+  const buscar = useCallback(async (periodo: Periodo, page: number) => {
+    const { data } = await listMyRegistrations({ periodo, page, pageSize: PAGE_SIZE, status: 'confirmada' })
+    setGrupos((atual) => ({
+      ...atual,
+      [periodo]: {
+        itens: page === 1 ? data.data : [...atual[periodo].itens, ...data.data],
+        page: data.page,
+        total: data.total,
+        totalPages: data.totalPages,
+      },
+    }))
+  }, [])
+
+  useEffect(() => {
+    // Os dois grupos de uma vez: as contagens aparecem nas abas desde o início.
+    Promise.all([buscar('futuros', 1), buscar('passados', 1)])
+      .catch(() =>
+        addToast({
+          type: 'error',
+          title: 'Erro ao carregar inscrições',
+          description: 'Não foi possível buscar as suas inscrições. Tente novamente.',
+        }),
+      )
+      .finally(() => setCarregando(false))
+  }, [buscar, addToast])
+
+  async function carregarMais() {
+    if (carregandoMais) return
+    setCarregandoMais(true)
+    try {
+      await buscar(aba, grupos[aba].page + 1)
+    } catch {
+      addToast({
+        type: 'error',
+        title: 'Erro ao carregar inscrições',
+        description: 'Não foi possível buscar a próxima página. Tente novamente.',
+      })
+    } finally {
+      setCarregandoMais(false)
+    }
+  }
+
+  const { futuros, passados } = grupos
+  const semNenhuma = !carregando && futuros.total === 0 && passados.total === 0
+  const grupoAtivo = grupos[aba]
+
+  return (
+    <div className="mx-auto max-w-6xl px-5 pb-16 pt-10 md:pt-14">
+      <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+        <div>
+          <h1 className="font-heading text-3xl font-extrabold md:text-4xl">
+            Minhas <span className="text-nect-violet">inscrições</span>
+          </h1>
+          <p className="mt-1 text-sm text-nect-gray">
+            Os eventos em que você garantiu sua vaga, dos próximos aos que já passaram.
+          </p>
+        </div>
+
+        {!semNenhuma && (
+          <SegmentedControl
+            className="md:w-80"
+            value={aba}
+            onChange={(valor) => setAba(valor as Periodo)}
+            options={[
+              { value: 'futuros', label: carregando ? 'Próximos' : `Próximos (${futuros.total})` },
+              { value: 'passados', label: carregando ? 'Realizados' : `Realizados (${passados.total})` },
+            ]}
+          />
+        )}
+      </div>
+
+      <section className="mt-8">
+        {carregando ? (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <SkeletonCard key={i} />
+            ))}
+          </div>
+        ) : semNenhuma ? (
+          <div className="rounded-2xl border border-nect-border bg-nect-card/70 px-6 py-16 text-center">
+            <span className="mx-auto grid size-14 place-items-center rounded-2xl border border-nect-border bg-nect-bg text-nect-violet">
+              <Ticket className="size-6" />
+            </span>
+            <h2 className="mt-4 font-heading text-lg font-extrabold text-nect-white">
+              Você ainda não se inscreveu em nenhum evento
+            </h2>
+            <p className="mx-auto mt-1 max-w-md text-sm text-nect-gray">
+              Explore os eventos da plataforma e garanta sua vaga no próximo.
+            </p>
+            <Link
+              href={routes.eventos.lista}
+              className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform duration-200 hover:-translate-y-px active:translate-y-0"
+            >
+              Explorar eventos
+              <ArrowRight className="size-4" />
+            </Link>
+          </div>
+        ) : grupoAtivo.itens.length === 0 ? (
+          <div className="flex flex-col items-center px-6 py-16 text-center">
+            <CalendarClock className="size-6 text-nect-gray" />
+            <p className="mt-3 text-sm text-nect-gray">
+              {aba === 'futuros'
+                ? 'Nenhum evento futuro na sua agenda.'
+                : 'Nenhum dos eventos em que você se inscreveu aconteceu ainda.'}
+            </p>
+            {aba === 'futuros' && (
+              <Link
+                href={routes.eventos.lista}
+                className="mt-4 cursor-pointer rounded-full border border-nect-violet px-5 py-2 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white"
+              >
+                Encontrar eventos
+              </Link>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {grupoAtivo.itens.map((inscricao) => (
+                <EventCard key={inscricao.id} evento={inscricao.evento} />
+              ))}
+            </div>
+
+            {grupoAtivo.page < grupoAtivo.totalPages && (
+              <div className="mt-8 flex justify-center">
+                <button
+                  type="button"
+                  onClick={carregarMais}
+                  disabled={carregandoMais}
+                  className="cursor-pointer rounded-full border border-nect-violet px-6 py-2.5 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {carregandoMais ? 'Carregando...' : 'Carregar mais'}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+    </div>
+  )
+}
+
+
+
+========== FILE: .\src\app\pages\autenticacao\layout.tsx ==========
+import { ReactNode } from 'react'
+import { AuthLayout } from '@/components/layout/AuthLayout'
+
+export default function AutenticacaoLayout({ children }: { children: ReactNode }) {
+  return <AuthLayout>{children}</AuthLayout>
+}
+
+
+
+========== FILE: .\src\app\pages\autenticacao\cadastro\page.tsx ==========
+'use client'
+
+import { useState } from 'react'
+import axios from 'axios'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { ChevronLeft } from 'lucide-react'
+import { registerUser } from '@/api/auth'
+import { StepProgress } from '@/components/ui/StepProgress'
+import { useToast } from '@/components/ui/ToastProvider'
+
+import { Step1PersonalData } from '@/components/auth/Step1PersonalData'
+import { Step2Password } from '@/components/auth/Step2Password'
+import { Step3Terms } from '@/components/auth/Step3Terms'
+
+import { Card } from '@/components/ui/Card'
+import { routes } from '@/lib/routes'
+
+export default function RegisterPage() {
+  const router = useRouter()
+  const { addToast } = useToast()
+  const [step, setStep] = useState(1)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+    role: 'participante',
+    acceptedTerms: false,
+  })
+
+  const handleFinishRegistration = async () => {
+    setIsSubmitting(true)
+
+    try {
+      await registerUser({
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+        role: formData.role,
+      })
+
+      addToast({
+        type: 'success',
+        title: 'Cadastro concluído',
+        description: 'Sua conta NectOne foi criada com sucesso.',
+      })
+
+      router.push(routes.autenticacao.login)
+    } catch (error) {
+      const message = axios.isAxiosError(error)
+        ? (error.response?.data?.message as string | undefined)
+        : undefined
+
+      addToast({
+        type: 'error',
+        title: 'Não foi possível concluir o cadastro',
+        description: message ?? 'Tente novamente em instantes.',
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <Card>
+      <div className="flex flex-col gap-6">
+        <Link
+          href={routes.autenticacao.login}
+          className="inline-flex items-center gap-1 text-sm text-nect-lilac transition-colors hover:text-nect-white"
+        >
+          <ChevronLeft className="size-4" />
+          Voltar para o login
+        </Link>
+
+        <StepProgress currentStep={step} totalSteps={3} />
+
+        {/* key={step} garante que a transição rode de novo a cada troca de etapa */}
+        <div
+          key={step}
+          className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-4 duration-300"
+        >
+          {step === 1 && (
+            <Step1PersonalData
+              formData={{ name: formData.name, email: formData.email }}
+              onChange={(field, value) => setFormData({ ...formData, [field]: value })}
+              onNext={() => setStep(2)}
+            />
+          )}
+
+          {step === 2 && (
+            <Step2Password
+              formData={{ password: formData.password, confirmPassword: formData.confirmPassword }}
+              onChange={(field, value) => setFormData({ ...formData, [field]: value })}
+              onNext={() => setStep(3)}
+              onBack={() => setStep(1)}
+            />
+          )}
+
+          {step === 3 && (
+            <Step3Terms
+              formData={{ role: formData.role, acceptedTerms: formData.acceptedTerms }}
+              onChange={(field, value) => setFormData({ ...formData, [field]: value })}
+              onSubmit={handleFinishRegistration}
+              onBack={() => setStep(2)}
+              isSubmitting={isSubmitting}
+            />
+          )}
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+
+
+========== FILE: .\src\app\pages\autenticacao\esqueci-senha\page.tsx ==========
+'use client'
+
+import { useState } from 'react'
+import axios from 'axios'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { forgotPassword } from '@/api/auth'
+import { Card } from '@/components/ui/Card'
+import { TextField } from '@/components/ui/TextField'
+import { Button } from '@/components/ui/Button'
+import { useToast } from '@/components/ui/ToastProvider'
+import { routes } from '@/lib/routes'
+
+export default function ForgotPasswordPage() {
+  const router = useRouter()
+  const { addToast } = useToast()
+  const [email, setEmail] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const handleSendRecoveryEmail = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsSubmitting(true)
+
+    try {
+      await forgotPassword({ email })
+
+      addToast({
+        type: 'success',
+        title: 'Link de redefinição enviado',
+        description: `Se ${email} estiver cadastrado, você receberá as instruções em breve.`,
+      })
+
+      router.push(routes.autenticacao.verificarEmailCom(email))
+    } catch (error) {
+      const message = axios.isAxiosError(error)
+        ? (error.response?.data?.message as string | undefined)
+        : undefined
+
+      addToast({
+        type: 'error',
+        title: 'Não foi possível enviar o e-mail',
+        description: message ?? 'Verifique o e-mail informado e tente novamente.',
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <Card className="p-8">
+      <div className="flex flex-col gap-6">
+        <div>
+          <h1 className="text-2xl font-bold text-white">Recuperar senha</h1>
+          <p className="mt-1 text-sm text-nect-gray">
+            Informe seu e-mail cadastrado para receber as instruções de redefinição.
+          </p>
+        </div>
+
+        <form onSubmit={handleSendRecoveryEmail} className="flex flex-col gap-4">
+          <TextField
+            label="E-mail"
+            type="email"
+            placeholder="Digite seu e-mail"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+
+          <Button type="submit" variant="gradient" className="mt-2 w-full" isLoading={isSubmitting}>
+            Enviar instruções
+          </Button>
+
+          <div className="mt-2 text-center">
+            <Link
+              href={routes.autenticacao.login}
+              className="text-xs text-nect-lilac transition-colors hover:text-nect-white"
+            >
+              Voltar para o login
+            </Link>
+          </div>
+        </form>
+      </div>
+    </Card>
+  )
+}
+
+
+
+========== FILE: .\src\app\pages\autenticacao\login\page.tsx ==========
+'use client'
+
+import { useState } from 'react'
+import axios from 'axios'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { loginUser } from '@/api/auth'
+import { Card } from '@/components/ui/Card'
+import { TextField } from '@/components/ui/TextField'
+import { PasswordField } from '@/components/ui/PasswordField'
+import { Button } from '@/components/ui/Button'
+import { useToast } from '@/components/ui/ToastProvider'
+import { useAuth } from '@/contexts/AuthContext'
+import { routes } from '@/lib/routes'
+
+export default function LoginPage() {
+  const router = useRouter()
+  const { addToast } = useToast()
+  const { login } = useAuth()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsSubmitting(true)
+
+    try {
+      const { data } = await loginUser({ email, password })
+
+      // Atualiza o AuthContext (que já grava token/user no localStorage).
+      login(data.token, data.user)
+
+      addToast({
+        type: 'success',
+        title: 'Login realizado',
+        description: `Bem-vindo(a) de volta, ${data.user.name}.`,
+      })
+
+      router.push(routes.eventos.lista)
+    } catch (error) {
+      const message = axios.isAxiosError(error)
+        ? (error.response?.data?.message as string | undefined)
+        : undefined
+
+      addToast({
+        type: 'error',
+        title: 'Não foi possível entrar',
+        description: message ?? 'Verifique seus dados e tente novamente.',
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <Card className="p-8">
+      <div className="flex flex-col gap-6">
+        <div>
+          <h1 className="text-2xl font-bold text-white">Bem-vindo de volta</h1>
+          <p className="mt-1 text-sm text-nect-gray">
+            Entre para continuar descobrindo eventos e comunidades perto de você.
+          </p>
+        </div>
+
+        <form onSubmit={handleLogin} className="flex flex-col gap-4">
+          <TextField
+            label="E-mail"
+            type="email"
+            placeholder="voce@email.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+
+          <div className="flex flex-col gap-1">
+            <PasswordField
+              label="Senha"
+              placeholder="Digite sua senha"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <div className="mt-1 flex justify-end">
+              <Link
+                href={routes.autenticacao.esqueciSenha}
+                className="text-xs text-nect-lilac transition-colors hover:text-nect-white"
+              >
+                Esqueceu a senha?
+              </Link>
+            </div>
+          </div>
+
+          <Button type="submit" variant="gradient" className="mt-2 w-full" isLoading={isSubmitting}>
+            Entrar
+          </Button>
+        </form>
+
+        <div className="text-center text-sm text-nect-gray">
+          Não tem conta?{' '}
+          <Link
+            href={routes.autenticacao.cadastro}
+            className="font-medium text-nect-lilac transition-colors hover:text-nect-white"
+          >
+            Criar conta
+          </Link>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+
+========== FILE: .\src\app\pages\autenticacao\redefinir-senha\page.tsx ==========
+'use client'
+
+import { Suspense, useState } from 'react'
+import axios from 'axios'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { resetPassword } from '@/api/auth'
+import { Card } from '@/components/ui/Card'
+import { PasswordField } from '@/components/ui/PasswordField'
+import { Button } from '@/components/ui/Button'
+import { useToast } from '@/components/ui/ToastProvider'
+import { routes } from '@/lib/routes'
+
+function ResetPasswordContent() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const { addToast } = useToast()
+  const token = searchParams.get('token') ?? ''
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (!token) {
+      setError('Link inválido ou expirado. Solicite uma nova redefinição de senha.')
+      return
+    }
+
+    if (password.length < 8) {
+      setError('A senha deve ter no mínimo 8 caracteres.')
+      return
+    }
+
+    if (password !== confirmPassword) {
+      setError('As senhas não coincidem. Verifique e tente novamente.')
+      return
+    }
+
+    setError('')
+    setIsSubmitting(true)
+
+    try {
+      await resetPassword({ token, password })
+
+      addToast({
+        type: 'success',
+        title: 'Senha redefinida',
+        description: 'Sua senha foi atualizada com sucesso.',
+      })
+      router.push(routes.autenticacao.login)
+    } catch (err) {
+      const message = axios.isAxiosError(err)
+        ? (err.response?.data?.message as string | undefined)
+        : undefined
+
+      addToast({
+        type: 'error',
+        title: 'Não foi possível redefinir a senha',
+        description: message ?? 'O link pode ter expirado. Solicite uma nova redefinição.',
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <Card className="p-8">
+      <div className="flex flex-col gap-6">
+        <div>
+          <h1 className="text-2xl font-bold text-white">Criar nova senha</h1>
+          <p className="mt-1 text-sm text-nect-gray">
+            Sua nova senha deve ser diferente das senhas usadas anteriormente.
+          </p>
+        </div>
+
+        {!token && (
+          <p className="rounded-lg border border-dashed border-nect-border px-4 py-3 text-xs text-nect-gray">
+            Este link não contém um token válido. Volte para{' '}
+            <Link href={routes.autenticacao.esqueciSenha} className="text-nect-lilac hover:text-nect-white">
+              recuperar senha
+            </Link>{' '}
+            e solicite um novo.
+          </p>
+        )}
+
+        <form onSubmit={handleResetPassword} className="flex flex-col gap-4">
+          <PasswordField
+            label="Nova Senha"
+            placeholder="No mínimo 8 caracteres"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value)
+              if (error) setError('')
+            }}
+            required
+          />
+
+          <PasswordField
+            label="Confirmar Senha"
+            placeholder="Repita a nova senha"
+            value={confirmPassword}
+            onChange={(e) => {
+              setConfirmPassword(e.target.value)
+              if (error) setError('')
+            }}
+            error={error}
+            required
+          />
+
+          <Button type="submit" variant="gradient" className="mt-2 w-full" isLoading={isSubmitting}>
+            Salvar nova senha
+          </Button>
+        </form>
+      </div>
+    </Card>
+  )
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense fallback={null}>
+      <ResetPasswordContent />
+    </Suspense>
+  )
+}
+
+
+
+========== FILE: .\src\app\pages\autenticacao\verificar-email\page.tsx ==========
+'use client'
+
+import { Suspense, useState } from 'react'
+import axios from 'axios'
+import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
+import { forgotPassword } from '@/api/auth'
+import { Card } from '@/components/ui/Card'
+import { Button } from '@/components/ui/Button'
+import { StatusIcon } from '@/components/ui/StatusIcon'
+import { useToast } from '@/components/ui/ToastProvider'
+import { routes } from '@/lib/routes'
+
+function VerifyEmailContent() {
+  const searchParams = useSearchParams()
+  const { addToast } = useToast()
+  const email = searchParams.get('email') || 'seu e-mail'
+  const [isResending, setIsResending] = useState(false)
+
+  const handleResend = async () => {
+    setIsResending(true)
+
+    try {
+      await forgotPassword({ email })
+
+      addToast({
+        type: 'success',
+        title: 'E-mail reenviado',
+        description: `Reenviamos o link de redefinição para ${email}.`,
+      })
+    } catch (error) {
+      const message = axios.isAxiosError(error)
+        ? (error.response?.data?.message as string | undefined)
+        : undefined
+
+      addToast({
+        type: 'error',
+        title: 'Não foi possível reenviar',
+        description: message ?? 'Tente novamente em instantes.',
+      })
+    } finally {
+      setIsResending(false)
+    }
+  }
+
+  return (
+    <Card className="p-8 text-center">
+      <div className="flex flex-col items-center gap-6">
+        <StatusIcon variant="success" />
+
+        <div>
+          <h1 className="text-2xl font-bold text-white">Verifique seu e-mail</h1>
+          <p className="mt-2 text-sm text-nect-gray">
+            Enviamos um link de redefinição para{' '}
+            <span className="font-medium text-white">{email}</span>. Ele expira em 30 minutos.
+          </p>
+        </div>
+
+        <Button
+          type="button"
+          variant="secondary"
+          className="w-full"
+          onClick={handleResend}
+          isLoading={isResending}
+        >
+          Reenviar e-mail
+        </Button>
+
+        <Link
+          href={routes.autenticacao.login}
+          className="text-sm font-medium text-nect-lilac transition-colors hover:text-nect-white"
+        >
+          Voltar para o login
+        </Link>
+      </div>
+    </Card>
+  )
+}
+
+export default function VerifyEmailPage() {
+  return (
+    <Suspense fallback={null}>
+      <VerifyEmailContent />
+    </Suspense>
+  )
+}
+
+
+
+========== FILE: .\src\components\auth\OrganizerRoute.tsx ==========
+'use client'
+
+import { type ReactNode } from 'react'
+import Link from 'next/link'
+import { useAuth } from '@/contexts/AuthContext'
+import { routes } from '@/lib/routes'
+import { EventStateMessage } from '@/components/eventos/EventStateMessage'
+import { ProtectedRoute } from './ProtectedRoute'
+
+/**
+ * Rota só de organizador. Passa antes pelo ProtectedRoute (sessão carregando ou
+ * ausente), então a página embrulhada já pode assumir `user.role === 'organizador'`.
+ */
+export function OrganizerRoute({ children }: { children: ReactNode }) {
+  return (
+    <ProtectedRoute>
+      <SomenteOrganizador>{children}</SomenteOrganizador>
+    </ProtectedRoute>
+  )
+}
+
+function SomenteOrganizador({ children }: { children: ReactNode }) {
+  const { isOrganizer } = useAuth()
+
+  if (!isOrganizer) {
+    return (
+      <EventStateMessage
+        title="Acesso restrito"
+        description="Somente organizadores podem acessar esta área."
+      >
+        <Link
+          href={routes.eventos.lista}
+          className="mt-4 cursor-pointer rounded-full border border-nect-violet px-5 py-2 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white"
+        >
+          Ver todos os eventos
+        </Link>
+      </EventStateMessage>
+    )
+  }
+
+  return <>{children}</>
+}
+
+
+
+========== FILE: .\src\components\auth\ProtectedRoute.tsx ==========
+'use client'
+
+import { useEffect, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
+import { useAuth } from '@/contexts/AuthContext'
+import { routes } from '@/lib/routes'
+import { LoadingScreen } from '@/components/ui/LoadingScreen'
+
+export function ProtectedRoute({ children }: { children: ReactNode }) {
+  const { status } = useAuth()
+  const router = useRouter()
+
+  useEffect(() => {
+    if (status === 'unauthenticated') {
+      router.replace(routes.autenticacao.login)
+    }
+  }, [status, router])
+
+  if (status === 'loading') {
+    return <LoadingScreen label="Verificando a sua sessão..." />
+  }
+
+  if (status === 'unauthenticated') {
+    // Enquanto o router.replace acontece, evitamos flash de conteúdo
+    return <LoadingScreen label="Redirecionando..." />
+  }
+
+  return <>{children}</>
+}
+
+
+========== FILE: .\src\components\auth\Step1PersonalData.tsx ==========
+'use client'
+
+import { useState } from 'react'
+import { User, Mail } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
+import { TextField } from '@/components/ui/TextField'
+import { useToast } from '@/components/ui/ToastProvider'
+
+interface Step1Props {
+  formData: { name: string; email: string }
+  onChange: (field: string, value: string) => void
+  onNext: () => void
+}
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+export function Step1PersonalData({ formData, onChange, onNext }: Step1Props) {
+  const { addToast } = useToast()
+  const [emailError, setEmailError] = useState('')
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (!formData.name || !formData.email) {
+      addToast({
+        type: 'warning',
+        title: 'Campos pendentes',
+        description: 'Por favor, preencha o seu nome e e-mail para continuar.',
+      })
+      return
+    }
+
+    if (!EMAIL_REGEX.test(formData.email)) {
+      setEmailError('Informe um e-mail válido.')
+      return
+    }
+
+    setEmailError('')
+    onNext() // Chama a função que avança de etapa
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+      <div>
+        <h1 className="text-2xl font-bold text-white">Etapa 1 — Dados Pessoais</h1>
+        <p className="text-sm text-nect-gray">Informe seu nome e e-mail de acesso.</p>
+      </div>
+
+      <TextField
+        id="name"
+        name="name"
+        label="Nome Completo"
+        leftIcon={<User className="size-4" />}
+        placeholder="Digite seu nome"
+        value={formData.name}
+        onChange={(e) => onChange('name', e.target.value)}
+        required
+      />
+
+      <TextField
+        id="email"
+        name="email"
+        label="E-mail"
+        type="email"
+        leftIcon={<Mail className="size-4" />}
+        placeholder="seu@email.com"
+        value={formData.email}
+        onChange={(e) => {
+          onChange('email', e.target.value)
+          if (emailError) setEmailError('')
+        }}
+        error={emailError}
+        required
+      />
+
+      <Button type="submit" variant="gradient" className="mt-2">
+        Próxima Etapa
+      </Button>
+    </form>
+  )
+}
+
+
+
+========== FILE: .\src\components\auth\Step2Password.tsx ==========
+'use client'
+
+import { useState } from 'react'
+import { Button } from '@/components/ui/Button'
+import { PasswordField } from '@/components/ui/PasswordField'
+
+interface Step2Props {
+  formData: { password: string; confirmPassword: string }
+  onChange: (field: string, value: string) => void
+  onNext: () => void
+  onBack: () => void
+}
+
+export function Step2Password({ formData, onChange, onNext, onBack }: Step2Props) {
+  // O estado de erro agora vive AQUI dentro, e não mais no page.tsx!
+  const [error, setError] = useState('')
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (formData.password.length < 8) {
+      setError('A senha deve ter no mínimo 8 caracteres.')
+      return
+    }
+
+    if (formData.password !== formData.confirmPassword) {
+      setError('As senhas não coincidem. Verifique e tente novamente.')
+      return
+    }
+
+    setError('')
+    onNext() // Tudo certo? Avisa o maestro para ir para a Etapa 3!
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <div>
+        <h1 className="text-2xl font-bold text-white">Etapa 2 — Criar Senha</h1>
+        <p className="text-sm text-nect-gray">Defina uma senha segura para sua conta.</p>
+      </div>
+
+      <PasswordField
+        id="password"
+        name="password"
+        label="Sua Senha"
+        placeholder="No mínimo 8 caracteres"
+        value={formData.password}
+        onChange={(e) => {
+          onChange('password', e.target.value)
+          if (error) setError('')
+        }}
+      />
+
+      <PasswordField
+        id="confirmPassword"
+        name="confirmPassword"
+        label="Confirmar Senha"
+        placeholder="Repita sua senha"
+        value={formData.confirmPassword}
+        onChange={(e) => {
+          onChange('confirmPassword', e.target.value)
+          if (error) setError('')
+        }}
+        error={error}
+      />
+
+      <div className="mt-2 flex gap-3">
+        <Button type="button" variant="secondary" onClick={onBack}>
+          Voltar
+        </Button>
+        <Button type="submit" variant="gradient" className="flex-1">
+          Próxima Etapa
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+
+
+========== FILE: .\src\components\auth\Step3Terms.tsx ==========
+'use client'
+
+import { useState } from 'react'
+import { Button } from '@/components/ui/Button'
+import { Checkbox } from '@/components/ui/Checkbox'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
+
+interface Step3Props {
+  formData: { role: string; acceptedTerms: boolean }
+  onChange: (field: string, value: string | boolean) => void
+  onSubmit: () => void
+  onBack: () => void
+  isSubmitting?: boolean
+}
+
+export function Step3Terms({ formData, onChange, onSubmit, onBack, isSubmitting }: Step3Props) {
+  // O erro dos termos agora vive apenas aqui
+  const [error, setError] = useState('')
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (!formData.acceptedTerms) {
+      setError('Você precisa aceitar os Termos de Uso para continuar.')
+      return
+    }
+
+    setError('')
+    onSubmit() // Avisa o maestro que o cadastro foi concluído com sucesso!
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <div>
+        <h1 className="text-2xl font-bold text-white">Etapa 3 — Tipo de Conta</h1>
+        <p className="text-sm text-nect-gray">Selecione o perfil e aceite os termos.</p>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <label className="text-sm font-medium text-nect-white">Eu quero</label>
+        <SegmentedControl
+          options={[
+            { label: 'Participar de eventos', value: 'participante' },
+            { label: 'Organizar eventos', value: 'organizador' },
+          ]}
+          value={formData.role}
+          onChange={(value) => onChange('role', value)}
+        />
+      </div>
+
+      <Checkbox
+        id="terms"
+        checked={formData.acceptedTerms}
+        onChange={(e) => {
+          onChange('acceptedTerms', e.target.checked)
+          if (error) setError('')
+        }}
+        error={error}
+        label={
+          <>
+            Li e aceito os{' '}
+            <a href="#" className="text-nect-lilac hover:text-nect-white underline font-medium">
+              Termos de Uso
+            </a>{' '}
+            e a Política de Privacidade.
+          </>
+        }
+      />
+
+      <div className="mt-2 flex gap-3">
+        <Button type="button" variant="secondary" onClick={onBack} disabled={isSubmitting}>
+          Voltar
+        </Button>
+        <Button type="submit" variant="gradient" className="flex-1" isLoading={isSubmitting}>
+          Finalizar Cadastro
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+
+
+========== FILE: .\src\components\eventos\EventForm.tsx ==========
+'use client'
+
+import { useRef, useState, type FormEvent } from 'react'
+import { ImagePlus } from 'lucide-react'
+import type { EventFieldIssues, EventStatus } from '@/api/events'
+import { FormCard, FormField, fieldClasses } from './FormField'
+
+export const CATEGORIAS = ['Shows', 'Esportes', 'Cultura', 'Tecnologia', 'Gastronomia'] as const
+
+const DESCRICAO_MAX = 600
+const TITULO_MAX = 60
+const MAX_TAGS = 10
+
+export interface EventFormValues {
+  titulo: string
+  categoria: string
+  local: string
+  data: string
+  hora: string
+  endereco: string
+  descricao: string
+  tags: string
+  imagemCapa: string
+  gratuito: boolean
+  preco: string
+  capacidade: string
+  status: EventStatus
+}
+
+export const emptyEventForm: EventFormValues = {
+  titulo: '',
+  categoria: '',
+  local: '',
+  data: '',
+  hora: '',
+  endereco: '',
+  descricao: '',
+  tags: '',
+  imagemCapa: '',
+  gratuito: false,
+  preco: '',
+  capacidade: '',
+  status: 'published',
+}
+
+type Errors = Partial<Record<keyof EventFormValues, string>>
+
+export function parseTags(valor: string) {
+  return Array.from(
+    new Set(
+      valor
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean),
+    ),
+  )
+}
+
+function isValidUrl(value: string) {
+  try {
+    new URL(value)
+    return true
+  } catch {
+    return false
+  }
+}
+
+// Espelha o createEventSchema do backend para o erro aparecer no campo em vez
+// de voltar como um 400 depois do envio.
+function validate(form: EventFormValues): Errors {
+  const errors: Errors = {}
+
+  if (form.titulo.trim().length < 3) {
+    errors.titulo = 'Informe um título com pelo menos 3 caracteres.'
+  }
+  if (!form.categoria) {
+    errors.categoria = 'Selecione uma categoria.'
+  }
+  if (form.local.trim().length < 3) {
+    errors.local = 'Informe a cidade do evento.'
+  }
+  if (!form.data) {
+    errors.data = 'Escolha a data do evento.'
+  }
+  if (!form.hora) {
+    errors.hora = 'Informe o horário.'
+  }
+  if (form.endereco.trim() && form.endereco.trim().length < 3) {
+    errors.endereco = 'Informe o endereço do evento.'
+  }
+  if (form.descricao.trim().length < 10) {
+    errors.descricao = 'Escreva uma descrição com pelo menos 10 caracteres.'
+  }
+  if (parseTags(form.tags).length > MAX_TAGS) {
+    errors.tags = `Use no máximo ${MAX_TAGS} tags.`
+  }
+  if (!form.gratuito) {
+    const preco = Number(form.preco)
+    if (form.preco === '' || Number.isNaN(preco) || preco < 0) {
+      errors.preco = 'Informe um preço válido.'
+    }
+  }
+  if (form.capacidade) {
+    const capacidade = Number(form.capacidade)
+    if (!Number.isInteger(capacidade) || capacidade <= 0) {
+      errors.capacidade = 'A capacidade precisa ser um número inteiro positivo.'
+    }
+  }
+  if (form.imagemCapa.trim() && !isValidUrl(form.imagemCapa.trim())) {
+    errors.imagemCapa = 'Informe um URL válido (ex: https://exemplo.com/capa.jpg).'
+  }
+
+  return errors
+}
+
+/** Mapeia os erros por campo do backend para os campos do formulário. */
+export function issuesParaErros(issues: EventFieldIssues | undefined): Errors {
+  if (!issues) return {}
+
+  const porCampo: Partial<Record<string, keyof EventFormValues>> = {
+    titulo: 'titulo',
+    descricao: 'descricao',
+    categoria: 'categoria',
+    dataHora: 'data',
+    local: 'local',
+    endereco: 'endereco',
+    capacidade: 'capacidade',
+    imagemCapa: 'imagemCapa',
+    preco: 'preco',
+    tags: 'tags',
+    status: 'status',
+  }
+
+  const erros: Errors = {}
+  for (const [campoApi, mensagens] of Object.entries(issues)) {
+    const campo = porCampo[campoApi]
+    if (campo && mensagens?.length) erros[campo] = mensagens[0]
+  }
+  return erros
+}
+
+interface EventFormProps {
+  initialValues?: EventFormValues
+  submitLabel: string
+  isSubmitting?: boolean
+  /** Erros por campo vindos do backend após uma tentativa de envio. */
+  serverErrors?: Errors
+  onSubmit: (values: EventFormValues) => void | Promise<void>
+  onCancel: () => void
+  onInvalid?: () => void
+}
+
+export function EventForm({
+  initialValues,
+  submitLabel,
+  isSubmitting,
+  serverErrors,
+  onSubmit,
+  onCancel,
+  onInvalid,
+}: EventFormProps) {
+  const [form, setForm] = useState<EventFormValues>(initialValues ?? emptyEventForm)
+  const [errors, setErrors] = useState<Errors>({})
+  const imagemInputRef = useRef<HTMLInputElement>(null)
+
+  // Erro do backend só sobrevive até o usuário mexer no campo.
+  const errosVisiveis: Errors = { ...serverErrors, ...errors }
+
+  function handleChange<K extends keyof EventFormValues>(field: K, value: EventFormValues[K]) {
+    setForm((prev) => ({ ...prev, [field]: value }))
+    setErrors((prev) => {
+      if (!prev[field]) return prev
+      const next = { ...prev }
+      delete next[field]
+      return next
+    })
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+
+    const validationErrors = validate(form)
+    setErrors(validationErrors)
+
+    if (Object.keys(validationErrors).length > 0) {
+      onInvalid?.()
+      document
+        .querySelector('[data-campo-com-erro="true"]')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
+
+    await onSubmit(form)
+  }
+
+  const marcaErro = (campo: keyof EventFormValues) => ({
+    'data-campo-com-erro': errosVisiveis[campo] ? ('true' as const) : undefined,
+  })
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="grid gap-6 md:grid-cols-3">
+      {/* Coluna principal */}
+      <div className="space-y-5 md:col-span-2">
+        <FormField
+          label="Imagem de capa"
+          htmlFor="imagemCapa"
+          error={errosVisiveis.imagemCapa}
+          {...marcaErro('imagemCapa')}
+        >
+          <button
+            type="button"
+            onClick={() => imagemInputRef.current?.focus()}
+            aria-label="Definir imagem de capa"
+            className="group relative block h-40 w-full cursor-pointer overflow-hidden rounded-[20px] border border-dashed border-nect-border bg-cover bg-center"
+            style={{
+              // O gradiente fica sempre na camada de baixo: se o URL estiver
+              // quebrado, o bloco continua com a arte em vez de ficar vazio.
+              backgroundImage: [
+                form.imagemCapa.trim() && `url(${form.imagemCapa.trim()})`,
+                'linear-gradient(135deg, var(--color-nect-violet) 0%, var(--color-nect-lilac) 40%, var(--color-nect-coral) 100%)',
+              ]
+                .filter(Boolean)
+                .join(', '),
+            }}
+          >
+            <span className="absolute inset-0 flex items-center justify-center gap-2 bg-nect-bg/40 text-sm font-semibold text-nect-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+              <ImagePlus className="size-4" />
+              Alterar imagem
+            </span>
+          </button>
+
+          <input
+            ref={imagemInputRef}
+            id="imagemCapa"
+            value={form.imagemCapa}
+            onChange={(e) => handleChange('imagemCapa', e.target.value)}
+            placeholder="Cole o URL da imagem de capa"
+            className={fieldClasses(!!errosVisiveis.imagemCapa, 'mt-2')}
+          />
+        </FormField>
+
+        <FormField
+          label="Título do evento"
+          htmlFor="titulo"
+          error={errosVisiveis.titulo}
+          {...marcaErro('titulo')}
+        >
+          <input
+            id="titulo"
+            value={form.titulo}
+            maxLength={TITULO_MAX}
+            onChange={(e) => handleChange('titulo', e.target.value)}
+            placeholder="Ex: Festival Aurora"
+            className={fieldClasses(!!errosVisiveis.titulo)}
+          />
+        </FormField>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField
+            label="Categoria"
+            htmlFor="categoria"
+            error={errosVisiveis.categoria}
+            {...marcaErro('categoria')}
+          >
+            <select
+              id="categoria"
+              value={form.categoria}
+              onChange={(e) => handleChange('categoria', e.target.value)}
+              className={fieldClasses(!!errosVisiveis.categoria, 'cursor-pointer')}
+            >
+              <option value="">Selecione...</option>
+              {CATEGORIAS.map((categoria) => (
+                <option key={categoria} value={categoria}>
+                  {categoria}
+                </option>
+              ))}
+            </select>
+          </FormField>
+
+          <FormField
+            label="Cidade / UF"
+            htmlFor="local"
+            error={errosVisiveis.local}
+            {...marcaErro('local')}
+          >
+            <input
+              id="local"
+              value={form.local}
+              onChange={(e) => handleChange('local', e.target.value)}
+              placeholder="Ex: São Paulo, SP"
+              className={fieldClasses(!!errosVisiveis.local)}
+            />
+          </FormField>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label="Data" htmlFor="data" error={errosVisiveis.data} {...marcaErro('data')}>
+            <input
+              id="data"
+              type="date"
+              value={form.data}
+              onChange={(e) => handleChange('data', e.target.value)}
+              className={fieldClasses(!!errosVisiveis.data, 'cursor-pointer')}
+            />
+          </FormField>
+
+          <FormField label="Horário" htmlFor="hora" error={errosVisiveis.hora} {...marcaErro('hora')}>
+            <input
+              id="hora"
+              type="time"
+              value={form.hora}
+              onChange={(e) => handleChange('hora', e.target.value)}
+              className={fieldClasses(!!errosVisiveis.hora, 'cursor-pointer')}
+            />
+          </FormField>
+        </div>
+
+        <FormField
+          label="Endereço completo"
+          htmlFor="endereco"
+          error={errosVisiveis.endereco}
+          {...marcaErro('endereco')}
+        >
+          <input
+            id="endereco"
+            value={form.endereco}
+            onChange={(e) => handleChange('endereco', e.target.value)}
+            placeholder="Rua, número, bairro"
+            className={fieldClasses(!!errosVisiveis.endereco)}
+          />
+        </FormField>
+
+        <FormField
+          label="Descrição"
+          htmlFor="descricao"
+          error={errosVisiveis.descricao}
+          hint={
+            <span className="text-[11px] text-nect-gray">
+              {form.descricao.length}/{DESCRICAO_MAX}
+            </span>
+          }
+          {...marcaErro('descricao')}
+        >
+          <textarea
+            id="descricao"
+            rows={5}
+            maxLength={DESCRICAO_MAX}
+            value={form.descricao}
+            onChange={(e) => handleChange('descricao', e.target.value)}
+            placeholder="Conte para os participantes o que esperar do evento..."
+            className={fieldClasses(!!errosVisiveis.descricao, 'resize-none')}
+          />
+        </FormField>
+
+        <FormField label="Tags" htmlFor="tags" error={errosVisiveis.tags} {...marcaErro('tags')}>
+          <input
+            id="tags"
+            value={form.tags}
+            onChange={(e) => handleChange('tags', e.target.value)}
+            placeholder="música, ar-livre, família (separadas por vírgula)"
+            className={fieldClasses(!!errosVisiveis.tags)}
+          />
+        </FormField>
+      </div>
+
+      {/* Coluna lateral */}
+      <aside className="h-fit space-y-5 md:sticky md:top-24">
+        <FormCard title="Ingressos">
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor="gratuito" className="cursor-pointer text-xs text-nect-gray">
+              Evento gratuito
+            </label>
+            <input
+              id="gratuito"
+              type="checkbox"
+              checked={form.gratuito}
+              onChange={(e) => handleChange('gratuito', e.target.checked)}
+              className="size-4 cursor-pointer accent-nect-violet"
+            />
+          </div>
+
+          {!form.gratuito && (
+            <FormField
+              label="Preço (R$)"
+              htmlFor="preco"
+              error={errosVisiveis.preco}
+              {...marcaErro('preco')}
+            >
+              <input
+                id="preco"
+                type="number"
+                min="0"
+                step="0.01"
+                value={form.preco}
+                onChange={(e) => handleChange('preco', e.target.value)}
+                placeholder="0,00"
+                className={fieldClasses(!!errosVisiveis.preco)}
+              />
+            </FormField>
+          )}
+
+          <FormField
+            label="Capacidade"
+            htmlFor="capacidade"
+            error={errosVisiveis.capacidade}
+            {...marcaErro('capacidade')}
+          >
+            <input
+              id="capacidade"
+              type="number"
+              min="1"
+              value={form.capacidade}
+              onChange={(e) => handleChange('capacidade', e.target.value)}
+              placeholder="Ex: 500"
+              className={fieldClasses(!!errosVisiveis.capacidade)}
+            />
+          </FormField>
+        </FormCard>
+
+        <FormCard title="Publicação">
+          {(
+            [
+              { valor: 'published', rotulo: 'Publicar agora' },
+              { valor: 'draft', rotulo: 'Salvar como rascunho' },
+            ] as const
+          ).map(({ valor, rotulo }) => (
+            <label key={valor} className="flex cursor-pointer items-center gap-3 text-sm">
+              <input
+                type="radio"
+                name="status"
+                value={valor}
+                checked={form.status === valor}
+                onChange={() => handleChange('status', valor)}
+                className="size-4 cursor-pointer accent-nect-violet"
+              />
+              <span className="text-nect-white">{rotulo}</span>
+            </label>
+          ))}
+        </FormCard>
+
+        <div className="flex flex-col gap-2.5">
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full cursor-pointer rounded-full bg-nect-violet py-3 text-sm font-semibold text-nect-white shadow-[0_8px_24px_-6px_rgba(108,77,246,.8)] transition-colors duration-200 hover:bg-nect-violet/90 disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            {isSubmitting ? 'Salvando...' : submitLabel}
+          </button>
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={isSubmitting}
+            className="w-full cursor-pointer rounded-full border border-nect-border py-3 text-sm font-semibold text-nect-gray transition-colors duration-200 hover:text-nect-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Cancelar
+          </button>
+        </div>
+      </aside>
+    </form>
+  )
+}
+
+
+
+========== FILE: .\src\components\eventos\EventFormPage.tsx ==========
+'use client'
+
+import type { ReactNode } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import Link from 'next/link'
+
+/**
+ * Moldura das telas de criar/editar evento, seguindo o protótipo
+ * `nectone-evento-form.html`: header fixo no topo com voltar + título e o
+ * conteúdo num container de 4xl.
+ */
+export function EventFormPage({
+  title,
+  backHref,
+  children,
+}: {
+  title: string
+  backHref: string
+  children: ReactNode
+}) {
+  return (
+    <div className="pb-24">
+      <header className="sticky top-0 z-20 border-b border-nect-border bg-nect-bg/80 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-4xl items-center gap-3 px-5">
+          <Link
+            href={backHref}
+            className="flex cursor-pointer items-center gap-2 text-sm text-nect-gray transition-colors duration-200 hover:text-nect-white"
+          >
+            <ArrowLeft className="size-4" />
+            Voltar
+          </Link>
+          <h1 className="ml-2 font-heading text-lg font-extrabold text-nect-white">{title}</h1>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-4xl px-5 pt-8">{children}</main>
+    </div>
+  )
+}
+
+
+
+========== FILE: .\src\components\eventos\eventFormValues.ts ==========
+import type { EventData, EventPayload } from '@/api/events'
+import { emptyEventForm, parseTags, type EventFormValues } from './EventForm'
+
+/**
+ * O formulário tem data e hora separadas (como no protótipo); o backend guarda
+ * um `dataHora` só. A conversão passa pelo fuso local: o que o usuário digita
+ * é o horário do evento no relógio dele.
+ */
+export function toPayload(form: EventFormValues): EventPayload {
+  const dataHora = new Date(`${form.data}T${form.hora}`).toISOString()
+  const tags = parseTags(form.tags)
+
+  return {
+    titulo: form.titulo.trim(),
+    descricao: form.descricao.trim(),
+    categoria: form.categoria,
+    local: form.local.trim(),
+    dataHora,
+    endereco: form.endereco.trim() || undefined,
+    capacidade: form.capacidade ? Number(form.capacidade) : undefined,
+    imagemCapa: form.imagemCapa.trim() || undefined,
+    gratuito: form.gratuito,
+    preco: form.gratuito ? undefined : Number(form.preco),
+    tags,
+    status: form.status,
+  }
+}
+
+function doisDigitos(valor: number) {
+  return String(valor).padStart(2, '0')
+}
+
+export function toFormValues(event: EventData): EventFormValues {
+  const dataHora = new Date(event.dataHora)
+
+  return {
+    ...emptyEventForm,
+    titulo: event.titulo,
+    categoria: event.categoria,
+    local: event.local,
+    data: `${dataHora.getFullYear()}-${doisDigitos(dataHora.getMonth() + 1)}-${doisDigitos(dataHora.getDate())}`,
+    hora: `${doisDigitos(dataHora.getHours())}:${doisDigitos(dataHora.getMinutes())}`,
+    endereco: event.endereco ?? '',
+    descricao: event.descricao,
+    tags: event.tags.join(', '),
+    imagemCapa: event.imagemCapa ?? '',
+    gratuito: event.gratuito,
+    // Duas casas para o campo não abrir como "79.9" num preço de 79,90.
+    preco: event.preco !== null ? event.preco.toFixed(2) : '',
+    capacidade: event.capacidade !== null ? String(event.capacidade) : '',
+    status: event.status,
+  }
+}
+
+
+
+========== FILE: .\src\components\eventos\EventRegistrationButton.tsx ==========
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import { CalendarX2, CheckCircle2, Loader2, Ticket, UserPlus, Users } from 'lucide-react'
+import { useAuth } from '@/contexts/AuthContext'
+import { useToast } from '@/components/ui/ToastProvider'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
+import {
+  cancelRegistration,
+  getRegistrationErrorMessage,
+  registerForEvent,
+  registrationFailure,
+} from '@/api/registrations'
+import type { EventDetailData } from '@/api/events'
+import { routes } from '@/lib/routes'
+
+type ResumoInscricao = Pick<EventDetailData, 'isRegistered' | 'vagasRestantes' | 'inscritos'>
+
+interface EventRegistrationButtonProps {
+  event: EventDetailData
+  /** Devolve o resumo atualizado para a página refletir as vagas sem recarregar. */
+  onChange: (resumo: ResumoInscricao) => void
+}
+
+const botaoDesabilitado =
+  'inline-flex w-full items-center justify-center gap-2 rounded-full border border-nect-border bg-nect-bg px-6 py-3 text-sm font-semibold text-nect-gray opacity-70 md:w-auto'
+
+export function EventRegistrationButton({ event, onChange }: EventRegistrationButtonProps) {
+  const { user, status } = useAuth()
+  const { addToast } = useToast()
+
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [showCancelModal, setShowCancelModal] = useState(false)
+
+  const { isRegistered, vagasRestantes, inscritos } = event
+
+  // Mexe nas vagas só quando o evento tem capacidade (null = sem limite).
+  function ajustarVagas(delta: number) {
+    return vagasRestantes === null ? null : Math.max(vagasRestantes + delta, 0)
+  }
+
+  async function handleRegister() {
+    setIsSubmitting(true)
+
+    try {
+      await registerForEvent(event.id)
+      onChange({ isRegistered: true, inscritos: inscritos + 1, vagasRestantes: ajustarVagas(-1) })
+      addToast({
+        type: 'success',
+        title: 'Inscrição confirmada!',
+        description: `Você está inscrito em "${event.titulo}". Enviamos os detalhes para o seu e-mail.`,
+      })
+    } catch (error) {
+      // 409 diz algo sobre o estado real: sincroniza o botão em vez de só avisar.
+      const motivo = registrationFailure(error)
+      if (motivo === 'duplicada') onChange({ isRegistered: true, inscritos, vagasRestantes })
+      if (motivo === 'esgotada') onChange({ isRegistered: false, inscritos, vagasRestantes: 0 })
+
+      addToast({
+        type: 'error',
+        title: 'Não foi possível se inscrever',
+        description: getRegistrationErrorMessage(error),
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  async function handleCancel() {
+    setIsSubmitting(true)
+
+    try {
+      await cancelRegistration(event.id)
+      onChange({ isRegistered: false, inscritos: Math.max(inscritos - 1, 0), vagasRestantes: ajustarVagas(1) })
+      setShowCancelModal(false)
+      addToast({
+        type: 'success',
+        title: 'Inscrição cancelada',
+        description: `Sua inscrição em "${event.titulo}" foi cancelada.`,
+      })
+    } catch (error) {
+      addToast({
+        type: 'error',
+        title: 'Não foi possível cancelar',
+        description: getRegistrationErrorMessage(error),
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  // Sessão ainda carregando
+  if (status === 'loading') {
+    return (
+      <button type="button" disabled className={botaoDesabilitado}>
+        <Loader2 className="size-4 animate-spin" />
+        Verificando...
+      </button>
+    )
+  }
+
+  // Não logado
+  if (status === 'unauthenticated' || !user) {
+    return (
+      <Link
+        href={routes.autenticacao.login}
+        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform duration-200 hover:-translate-y-px active:translate-y-0 md:w-auto"
+      >
+        <UserPlus className="size-4" />
+        Entrar para se inscrever
+      </Link>
+    )
+  }
+
+  // O próprio organizador: sem botão, só o aviso
+  if (user.id === event.organizadorId) {
+    return (
+      <span className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-nect-border bg-white/5 px-5 py-2.5 text-sm font-medium text-nect-gray md:w-auto md:self-start">
+        <CheckCircle2 className="size-4 text-nect-violet" />
+        Você é o organizador deste evento
+      </span>
+    )
+  }
+
+  // Rascunho só é visível ao dono; por segurança, nada para os outros
+  if (event.status === 'draft') return null
+
+  if (new Date(event.dataHora).getTime() < Date.now()) {
+    return (
+      <button type="button" disabled className={botaoDesabilitado}>
+        <CalendarX2 className="size-4" />
+        Evento encerrado
+      </button>
+    )
+  }
+
+  if (isRegistered) {
+    return (
+      <>
+        <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-nect-lilac">
+            <CheckCircle2 className="size-4" />
+            Você está inscrito
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowCancelModal(true)}
+            className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-nect-coral/30 bg-nect-coral/10 px-6 py-3 text-sm font-semibold text-nect-coral transition-colors duration-200 hover:bg-nect-coral/20 md:w-auto"
+          >
+            Cancelar inscrição
+          </button>
+        </div>
+
+        <ConfirmModal
+          isOpen={showCancelModal}
+          title="Cancelar inscrição"
+          description={
+            <>
+              Tem certeza que deseja cancelar sua inscrição no evento{' '}
+              <strong className="text-nect-white">{event.titulo}</strong>? Você poderá se inscrever
+              novamente enquanto houver vagas.
+            </>
+          }
+          confirmLabel="Sim, cancelar"
+          cancelLabel="Manter inscrição"
+          variant="danger"
+          isLoading={isSubmitting}
+          onConfirm={handleCancel}
+          onCancel={() => setShowCancelModal(false)}
+        />
+      </>
+    )
+  }
+
+  if (vagasRestantes === 0) {
+    return (
+      <button type="button" disabled className={botaoDesabilitado}>
+        <Users className="size-4" />
+        Vagas esgotadas
+      </button>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={handleRegister}
+      disabled={isSubmitting}
+      className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform duration-200 hover:-translate-y-px active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70 md:w-auto md:self-start"
+    >
+      {isSubmitting ? (
+        <>
+          <Loader2 className="size-4 animate-spin" />
+          Inscrevendo...
+        </>
+      ) : (
+        <>
+          <Ticket className="size-4" />
+          Inscrever-se
+          {vagasRestantes !== null && (
+            <span className="ml-1 rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold">
+              {vagasRestantes} vaga{vagasRestantes !== 1 ? 's' : ''}
+            </span>
+          )}
+        </>
+      )}
+    </button>
+  )
+}
+
+
+
+========== FILE: .\src\components\eventos\EventStateMessage.tsx ==========
+import type { ReactNode } from 'react'
+
+interface EventStateMessageProps {
+  title: string
+  description: string
+  children?: ReactNode
+}
+
+/**
+ * Bloco de estado (carregando / não encontrado / sem permissão) usado pelas telas
+ * de evento. Fica centralizado na área de conteúdo do AppShell, não na viewport
+ * inteira — a sidebar continua visível ao lado.
+ */
+export function EventStateMessage({ title, description, children }: EventStateMessageProps) {
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col items-center justify-center gap-2 px-5 py-28 text-center">
+      <h1 className="font-heading text-2xl font-extrabold text-nect-white">{title}</h1>
+      <p className="text-sm text-nect-gray">{description}</p>
+      {children}
+    </div>
+  )
+}
+
+
+
+========== FILE: .\src\components\eventos\FormField.tsx ==========
+'use client'
+
+import type { HTMLAttributes, ReactNode } from 'react'
+import { cn } from '@/lib/utils'
+
+/**
+ * Campos do formulário de evento, no estilo do protótipo
+ * `nectone-evento-form.html`: rótulo pequeno em cinza acima, campo de canto
+ * arredondado sobre o fundo da página e mensagem de erro em coral.
+ *
+ * É um visual diferente do `TextField` usado nas telas de autenticação (rótulo
+ * maior, canto menor) — por isso vive aqui, em `components/eventos`, em vez de
+ * sobrescrever o componente compartilhado.
+ */
+export const fieldClass =
+  'w-full rounded-xl border border-nect-border bg-nect-bg px-4 py-3 text-sm text-nect-white outline-none transition-colors duration-150 placeholder:text-nect-gray focus:border-nect-violet disabled:cursor-not-allowed disabled:opacity-50'
+
+export const fieldErrorClass = 'border-nect-coral focus:border-nect-coral'
+
+interface FormFieldProps extends HTMLAttributes<HTMLDivElement> {
+  label: string
+  htmlFor?: string
+  error?: string
+  /** Conteúdo alinhado à direita do rótulo (ex: contador de caracteres). */
+  hint?: ReactNode
+  children: ReactNode
+}
+
+export function FormField({
+  label,
+  htmlFor,
+  error,
+  hint,
+  children,
+  className,
+  ...rest
+}: FormFieldProps) {
+  return (
+    <div className={className} {...rest}>
+      <div className="flex items-baseline justify-between gap-2">
+        <label htmlFor={htmlFor} className="text-xs text-nect-gray">
+          {label}
+        </label>
+        {hint}
+      </div>
+
+      <div className="mt-1.5">{children}</div>
+
+      {error && <p className="mt-1.5 text-xs text-nect-coral">{error}</p>}
+    </div>
+  )
+}
+
+/** Card de apoio da coluna lateral (Ingressos, Publicação). */
+export function FormCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="space-y-4 rounded-[20px] border border-nect-border bg-nect-card p-5">
+      <h2 className="font-heading text-sm font-extrabold text-nect-white">{title}</h2>
+      {children}
+    </div>
+  )
+}
+
+export function fieldClasses(temErro?: boolean, extra?: string) {
+  return cn(fieldClass, temErro && fieldErrorClass, extra)
+}
+
+
+
+========== FILE: .\src\components\eventos\ParticipantesLista.tsx ==========
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import { Users } from 'lucide-react'
+import { listParticipants, type Participant } from '@/api/registrations'
+import { useToast } from '@/components/ui/ToastProvider'
+
+const PAGE_SIZE = 50
+
+const dataInscricao = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+
+function SkeletonLista() {
+  return (
+    <div className="animate-pulse overflow-hidden rounded-2xl border border-nect-border bg-nect-card/70">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div key={i} className="flex gap-6 border-b border-nect-border px-6 py-4 last:border-b-0">
+          <div className="h-4 w-1/4 rounded bg-white/5" />
+          <div className="h-4 w-1/3 rounded bg-white/5" />
+          <div className="h-4 w-1/6 rounded bg-white/5" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Inscritos confirmados de um evento (GET /events/:id/participants). A tela
+ * que usa já garante que quem está vendo é o organizador dono.
+ */
+export function ParticipantesLista({ eventoId }: { eventoId: string }) {
+  const { addToast } = useToast()
+
+  const [participantes, setParticipantes] = useState<Participant[]>([])
+  const [pagina, setPagina] = useState({ atual: 0, total: 0 })
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [carregandoMais, setCarregandoMais] = useState(false)
+
+  const buscar = useCallback(
+    async (page: number) => {
+      const { data } = await listParticipants(eventoId, { page, pageSize: PAGE_SIZE })
+      setParticipantes((atuais) => (page === 1 ? data.data : [...atuais, ...data.data]))
+      setPagina({ atual: data.page, total: data.totalPages })
+    },
+    [eventoId],
+  )
+
+  useEffect(() => {
+    let active = true
+
+    buscar(1)
+      .then(() => active && setStatus('ready'))
+      .catch(() => active && setStatus('error'))
+
+    return () => {
+      active = false
+    }
+  }, [buscar])
+
+  async function carregarMais() {
+    if (carregandoMais) return
+    setCarregandoMais(true)
+    try {
+      await buscar(pagina.atual + 1)
+    } catch {
+      addToast({
+        type: 'error',
+        title: 'Erro ao carregar participantes',
+        description: 'Não foi possível buscar a próxima página. Tente novamente.',
+      })
+    } finally {
+      setCarregandoMais(false)
+    }
+  }
+
+  if (status === 'loading') return <SkeletonLista />
+
+  if (status === 'error') {
+    return (
+      <div className="rounded-2xl border border-nect-border bg-nect-card/70 px-6 py-12 text-center text-sm text-nect-gray">
+        Não foi possível carregar os participantes. Tente novamente em instantes.
+      </div>
+    )
+  }
+
+  if (participantes.length === 0) {
+    return (
+      <div className="rounded-2xl border border-nect-border bg-nect-card/70 px-6 py-16 text-center">
+        <span className="mx-auto grid size-12 place-items-center rounded-2xl border border-nect-border bg-nect-bg text-nect-violet">
+          <Users className="size-5" />
+        </span>
+        <p className="mt-4 font-heading text-lg font-extrabold text-nect-white">Nenhum inscrito até o momento</p>
+        <p className="mx-auto mt-1 max-w-md text-sm text-nect-gray">
+          Assim que alguém se inscrever no evento, a pessoa aparece nesta lista.
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      {/* Mobile: lista empilhada, para nome e e-mail não ficarem cortados numa tabela que rola de lado. */}
+      <ul className="divide-y divide-nect-border overflow-hidden rounded-2xl border border-nect-border bg-nect-card/70 md:hidden">
+        {participantes.map((p) => (
+          <li key={p.id} className="px-5 py-4">
+            <p className="font-semibold text-nect-white">{p.usuario.name}</p>
+            <p className="mt-0.5 break-all text-sm text-nect-gray">{p.usuario.email}</p>
+            <p className="mt-1.5 text-xs text-nect-gray">Inscrito em {dataInscricao.format(new Date(p.createdAt))}</p>
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden overflow-hidden rounded-2xl border border-nect-border bg-nect-card/70 md:block">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-nect-border bg-nect-bg/60 text-xs uppercase tracking-wide text-nect-gray">
+            <tr>
+              <th className="px-6 py-3.5 font-semibold">Participante</th>
+              <th className="px-6 py-3.5 font-semibold">E-mail</th>
+              <th className="px-6 py-3.5 text-right font-semibold">Inscrito em</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-nect-border">
+            {participantes.map((p) => (
+              <tr key={p.id} className="transition-colors duration-150 hover:bg-white/[0.03]">
+                <td className="px-6 py-4 font-semibold text-nect-white">{p.usuario.name}</td>
+                <td className="break-all px-6 py-4 text-nect-gray">{p.usuario.email}</td>
+                <td className="whitespace-nowrap px-6 py-4 text-right text-nect-gray">
+                  {dataInscricao.format(new Date(p.createdAt))}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {pagina.atual < pagina.total && (
+        <div className="mt-6 flex justify-center">
+          <button
+            type="button"
+            onClick={carregarMais}
+            disabled={carregandoMais}
+            className="cursor-pointer rounded-full border border-nect-violet px-6 py-2.5 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {carregandoMais ? 'Carregando...' : 'Carregar mais'}
+          </button>
+        </div>
+      )}
+    </>
+  )
+}
+
+
+
+========== FILE: .\src\components\layout\AppLayout.tsx ==========
+'use client'
+import { CalendarDays } from 'lucide-react'
+import type { ReactNode } from 'react'
+
+export function AppLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-screen bg-nect-bg text-nect-white">
+      <header className="border-b border-nect-border px-6 py-4">
+        <div className="mx-auto flex max-w-5xl items-center gap-2">
+          <CalendarDays className="size-5 text-nect-violet" />
+          <span className="text-sm font-semibold tracking-wide">NectOne</span>
+        </div>
+      </header>
+      <main className="mx-auto max-w-5xl px-6 py-10">{children}</main>
+    </div>
+  )
+}
+
+
+
+========== FILE: .\src\components\layout\AppShell.tsx ==========
+'use client';
+
+import { ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
+import { Sidebar } from './Sidebar';
+import { BottomNav } from './BottomNav';
+
+// Glow de fundo bem discreto (reaproveita as keyframes globais de orb-drift) —
+// só ambiência, nunca sobreposto ao conteúdo (fica atrás, com z-0).
+function AmbientGlow() {
+  return (
+    <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+      <div className="motion-safe:animate-orb-drift-a absolute -left-32 top-0 size-[28rem] rounded-full bg-nect-violet/10 blur-[120px]" />
+      <div className="motion-safe:animate-orb-drift-b absolute -right-20 bottom-0 size-[32rem] rounded-full bg-nect-coral/10 blur-[120px]" />
+    </div>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  // Layout persistente entre /eventos e /meus-eventos: sidebar/bottom nav não remontam
+  // a cada navegação, só o conteúdo (key={pathname}) troca com uma transição leve.
+  const pathname = usePathname();
+
+  return (
+    <div className="relative min-h-screen bg-nect-bg">
+      <AmbientGlow />
+
+      <Sidebar />
+      <BottomNav />
+
+      <main className="relative z-10 min-h-screen md:ml-64">
+        <div
+          key={pathname}
+          className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 duration-300"
+        >
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+
+
+========== FILE: .\src\components\layout\AuthLayout.tsx ==========
+'use client';
+
+import { ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
+import { BrandPanel } from '@/components/ui/BrandPanel';
+import { DecorativeBackground } from '@/components/ui/DecorativeBackground';
+
+export function AuthLayout({ children }: { children: ReactNode }) {
+  // Layout persistente entre as rotas de autenticação (ver layout.tsx da seção):
+  // o painel/fundo não remonta a cada navegação, só o conteúdo do meio troca.
+  const pathname = usePathname();
+
+  return (
+    <main className="grid min-h-screen grid-cols-1 bg-nect-bg md:grid-cols-[42%_1fr]">
+      {/* Coluna 1: Painel de marca completo (oculto no mobile, visível no desktop) */}
+      <div className="relative hidden overflow-hidden border-r border-nect-border bg-[#0b0714] p-10 md:flex md:flex-col md:justify-between">
+        <DecorativeBackground />
+        <div className="relative z-10">
+          <BrandPanel />
+        </div>
+        <p className="relative z-10 text-xs text-nect-gray">
+          © 2026 NectOne — organização e descoberta de eventos e comunidades.
+        </p>
+      </div>
+
+      {/* Faixa compacta de marca (só no mobile, some no desktop) */}
+      <div className="relative overflow-hidden border-b border-nect-border bg-[#0b0714] px-6 py-8 md:hidden">
+        <DecorativeBackground />
+        <div className="relative z-10">
+          <BrandPanel compact />
+        </div>
+      </div>
+
+      {/* Coluna 2: Área do Formulário. key={pathname} faz só essa parte animar ao trocar de tela. */}
+      <div className="flex w-full items-center justify-center p-4 md:p-8">
+        <div
+          key={pathname}
+          className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 w-full max-w-md duration-300"
+        >
+          {children}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+
+
+========== FILE: .\src\components\layout\BottomNav.tsx ==========
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { cn } from '@/lib/utils';
+import { isNavItemActive, useNavItems } from './navItems';
+
+export function BottomNav() {
+  const pathname = usePathname();
+  const navItems = useNavItems();
+
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t border-nect-border bg-nect-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+      {navItems.map(({ href, shortLabel, icon: Icon }) => {
+        const active = isNavItemActive(href, pathname);
+
+        return (
+          <Link
+            key={href}
+            href={href}
+            className={cn(
+              'relative flex flex-1 cursor-pointer flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium transition-colors duration-200',
+              active ? 'text-nect-violet' : 'text-nect-gray'
+            )}
+          >
+            {active && (
+              <span className="absolute top-0 h-0.5 w-8 -translate-y-px rounded-full bg-brand-gradient" />
+            )}
+            <Icon className={cn('size-5 transition-transform duration-200', active && 'scale-110')} />
+            {shortLabel}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+
+
+========== FILE: .\src\components\layout\navItems.ts ==========
+import { CalendarCheck, Compass, Ticket, type LucideIcon } from 'lucide-react'
+import { useAuth } from '@/contexts/AuthContext'
+import { routes } from '@/lib/routes'
+
+interface NavItem {
+  href: string
+  label: string
+  /** Rótulo curto da BottomNav, onde a largura é de 1/3 da tela. */
+  shortLabel: string
+  icon: LucideIcon
+  visivelPara: 'todos' | 'logado' | 'organizador'
+}
+
+// Criar evento mora em /pages/eventos/criar, mas pertence a "Meus eventos".
+const telaDeGestao = /^\/pages\/eventos\/criar\/?$/
+
+export function isNavItemActive(href: string, pathname: string) {
+  if (href === routes.meusEventos && telaDeGestao.test(pathname)) return true
+  if (href === routes.eventos.lista && telaDeGestao.test(pathname)) return false
+  return pathname === href || pathname.startsWith(`${href}/`)
+}
+
+const navItems: NavItem[] = [
+  { href: routes.eventos.lista, label: 'Eventos', shortLabel: 'Eventos', icon: Compass, visivelPara: 'todos' },
+  {
+    href: routes.minhasInscricoes,
+    label: 'Minhas inscrições',
+    shortLabel: 'Inscrições',
+    icon: Ticket,
+    visivelPara: 'logado',
+  },
+  {
+    href: routes.meusEventos,
+    label: 'Meus eventos',
+    shortLabel: 'Meus eventos',
+    icon: CalendarCheck,
+    visivelPara: 'organizador',
+  },
+]
+
+/**
+ * Itens da Sidebar e da BottomNav. "Minhas inscrições" vale para qualquer conta
+ * (organizador também se inscreve em evento dos outros); "Meus eventos" só para
+ * organizador, já que a página é protegida pelo OrganizerRoute.
+ */
+export function useNavItems() {
+  const { isAuthenticated, isOrganizer } = useAuth()
+
+  return navItems.filter(
+    (item) =>
+      item.visivelPara === 'todos' ||
+      (item.visivelPara === 'logado' && isAuthenticated) ||
+      (item.visivelPara === 'organizador' && isOrganizer),
+  )
+}
+
+
+
+========== FILE: .\src\components\layout\Sidebar.tsx ==========
+'use client'
+
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { LogOut } from 'lucide-react'
+import { BrandMark } from '@/components/ui/BrandMark'
+import { useAuth } from '@/contexts/AuthContext'
+import { cn } from '@/lib/utils'
+import { isNavItemActive, useNavItems } from './navItems'
+
+export function Sidebar() {
+  const pathname = usePathname()
+  const { user, logout } = useAuth()
+  const navItems = useNavItems()
+
+  const initials = user?.name
+    ? user.name
+        .split(' ')
+        .slice(0, 2)
+        .map((parte) => parte[0])
+        .join('')
+        .toUpperCase()
+    : '?'
+
+  return (
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-nect-border bg-nect-card/80 backdrop-blur-xl md:flex">
+      <div className="px-6 py-6">
+        <BrandMark className="h-7" />
+      </div>
+
+      <nav className="flex flex-1 flex-col gap-1 px-3">
+        {navItems.map(({ href, label, icon: Icon }) => {
+          const active = isNavItemActive(href, pathname)
+
+          return (
+            <Link
+              key={href}
+              href={href}
+              className={cn(
+                'group relative flex cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200',
+                active
+                  ? 'bg-nect-violet/15 text-nect-violet'
+                  : 'text-nect-gray hover:bg-white/5 hover:text-nect-white',
+              )}
+            >
+              {active && (
+                <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-brand-gradient" />
+              )}
+              <Icon
+                className={cn(
+                  'size-[18px] shrink-0 transition-transform duration-200',
+                  active ? 'text-nect-violet' : 'group-hover:scale-110',
+                )}
+              />
+              {label}
+            </Link>
+          )
+        })}
+      </nav>
+
+      <div className="mx-3 mb-4 flex items-center gap-3 rounded-xl border border-nect-border bg-black/20 p-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-gradient font-heading text-xs font-bold text-nect-white">
+          {initials}
+        </span>
+        <div className="flex-1 overflow-hidden">
+          <p className="truncate text-sm font-medium text-nect-white">
+            {user?.name ?? 'Minha conta'}
+          </p>
+          <p className="truncate text-xs text-nect-gray">{user?.email ?? ''}</p>
+        </div>
+        <button
+          type="button"
+          onClick={logout}
+          title="Sair"
+          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-nect-gray transition-colors duration-200 hover:bg-nect-coral/10 hover:text-nect-coral"
+        >
+          <LogOut className="size-4" />
+        </button>
+      </div>
+    </aside>
+  )
+}
+
+
+========== FILE: .\src\components\ui\BrandMark.tsx ==========
+import { cn } from '@/lib/cn'
+
+interface BrandMarkProps {
+  className?: string
+}
+
+export function BrandMark({ className }: BrandMarkProps) {
+  return (
+    <img
+      src="/logoNectOne.png"
+      alt="NectOne"
+      className={cn('h-8 w-auto shrink-0 self-start', className)}
+    />
+  )
+}
+
+
+
+========== FILE: .\src\components\ui\BrandPanel.tsx ==========
+import { MapPin, Users, Calendar } from 'lucide-react'
+import { BrandMark } from './BrandMark'
+
+const features = [
+  { icon: MapPin, text: 'Descubra eventos perto de você' },
+  { icon: Users, text: 'Veja quem mais vai participar' },
+  { icon: Calendar, text: 'Crie e gerencie sua comunidade' },
+]
+
+interface BrandPanelProps {
+  /** Versão compacta usada na faixa do topo em telas pequenas: some com a lista de recursos. */
+  compact?: boolean
+}
+
+export function BrandPanel({ compact = false }: BrandPanelProps) {
+  return (
+    <div className="flex max-w-md flex-col gap-6">
+      <BrandMark />
+
+      <h1 className={compact ? 'font-heading text-2xl font-bold text-white' : 'font-heading text-4xl font-bold text-white'}>
+        Conecte pessoas, <span className="text-brand-gradient">eventos e comunidades</span>.
+      </h1>
+
+      {!compact && (
+        <ul className="flex flex-col gap-4">
+          {features.map(({ icon: Icon, text }) => (
+            <li key={text} className="flex items-center gap-3 text-nect-white">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-nect-violet/15">
+                <Icon className="size-4 text-nect-violet" />
+              </span>
+              <span>{text}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+
+
+========== FILE: .\src\components\ui\Button.tsx ==========
+'use client'
+
+import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { cn } from '../../lib/cn'
+
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'gradient' | 'outline' | 'link'
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant
+  isLoading?: boolean
+  children: ReactNode
+}
+
+const variantStyles: Record<ButtonVariant, string> = {
+  primary: 'bg-nect-violet text-white hover:bg-nect-violet',
+  secondary: 'bg-nect-card text-white hover:bg-nect-border border border-nect-border',
+  ghost: 'bg-transparent text-nect-white hover:bg-nect-card/40 hover:text-white',
+  gradient: 'bg-brand-gradient text-white shadow-lg shadow-nect-violet/20 hover:opacity-95 active:scale-[0.98]',
+  outline: 'border border-nect-border bg-transparent text-nect-white hover:bg-nect-card/50 hover:border-nect-violet/40',
+  link: 'bg-transparent text-nect-gray hover:text-white underline-offset-4 hover:underline p-0 h-auto font-normal',
+}
+
+export function Button({
+  variant = 'gradient',
+  isLoading,
+  disabled,
+  className,
+  children,
+  ...props
+}: ButtonProps) {
+  return (
+    <button
+      disabled={disabled || isLoading}
+      className={cn(
+        'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-medium font-heading transition-all duration-200 hover:-translate-y-px active:translate-y-0 focus:outline-none focus:ring-2 focus:ring-nect-violet focus:ring-offset-2 focus:ring-offset-nect-bg disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0',
+        variantStyles[variant],
+        className,
+      )}
+      {...props}
+    >
+      {isLoading ? (
+        <span className="flex items-center gap-2">
+          <svg className="h-4 w-4 animate-spin text-current" viewBox="0 0 24 24" fill="none">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+          </svg>
+          Carregando...
+        </span>
+      ) : (
+        children
+      )}
+    </button>
+  )
+}
+
+
+========== FILE: .\src\components\ui\Card.tsx ==========
+'use client';
+
+import { HTMLAttributes, forwardRef } from 'react';
+import { cn } from '@/lib/utils'; // Assumindo que você tenha o utilitário cn configurado, padrão na nossa stack
+
+export interface CardProps extends HTMLAttributes<HTMLDivElement> {}
+
+export const Card = forwardRef<HTMLDivElement, CardProps>(
+  ({ className, children, ...props }, ref) => {
+    return (
+      <div
+        ref={ref}
+        className={cn(
+          "w-full rounded-2xl border border-nect-border bg-nect-card p-6 shadow-xl shadow-black/20 md:p-8",
+          className
+        )}
+        {...props}
+      >
+        {children}
+      </div>
+    );
+  }
+);
+
+Card.displayName = 'Card';
+
+
+========== FILE: .\src\components\ui\Checkbox.tsx ==========
+'use client'
+
+import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react'
+import { Check } from 'lucide-react'
+import { cn } from '@/lib/cn'
+
+export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'label'> {
+  label?: ReactNode
+  error?: string
+}
+
+export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
+  ({ label, error, className, id, name, ...props }, ref) => {
+    const inputId = id || name
+
+    return (
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={inputId} className="inline-flex items-start gap-2.5 cursor-pointer select-none group">
+          <div className="relative flex items-center justify-center mt-0.5">
+            <input
+              id={inputId}
+              name={name}
+              type="checkbox"
+              ref={ref}
+              className={cn(
+                'peer size-4 appearance-none rounded border border-nect-border bg-nect-bg transition-all duration-200 cursor-pointer',
+                'checked:border-nect-violet checked:bg-nect-violet',
+                'focus:outline-none focus:ring-2 focus:ring-nect-violet/50 focus:ring-offset-1 focus:ring-offset-nect-bg',
+                'disabled:cursor-not-allowed disabled:opacity-50',
+                error ? 'border-nect-coral' : '',
+                className
+              )}
+              {...props}
+            />
+            <Check className="pointer-events-none absolute size-3 text-white opacity-0 transition-opacity peer-checked:opacity-100" />
+          </div>
+
+          {label && (
+            <span className="text-sm text-nect-white group-hover:text-nect-white transition-colors">
+              {label}
+            </span>
+          )}
+        </label>
+
+        {error && <span className="text-xs font-medium text-nect-coral">{error}</span>}
+      </div>
+    )
+  },
+)
+
+Checkbox.displayName = 'Checkbox'
+
+
+========== FILE: .\src\components\ui\ConfirmModal.tsx ==========
+'use client'
+
+import { useEffect, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { AlertTriangle } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+type ConfirmModalVariant = 'danger' | 'default'
+
+interface ConfirmModalProps {
+  isOpen: boolean
+  title: string
+  description: ReactNode
+  confirmLabel?: string
+  cancelLabel?: string
+  variant?: ConfirmModalVariant
+  isLoading?: boolean
+  onConfirm: () => void
+  onCancel: () => void
+}
+
+export function ConfirmModal({
+  isOpen,
+  title,
+  description,
+  confirmLabel = 'Confirmar',
+  cancelLabel = 'Cancelar',
+  variant = 'default',
+  isLoading = false,
+  onConfirm,
+  onCancel,
+}: ConfirmModalProps) {
+  // Fecha com ESC (padrão de UX), mas não durante loading (evita double-submit)
+  useEffect(() => {
+    if (!isOpen) return
+
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isLoading) {
+        onCancel()
+      }
+    }
+
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [isOpen, isLoading, onCancel])
+
+  // Trava o scroll do body enquanto o modal está aberto
+  useEffect(() => {
+    if (!isOpen) return
+
+    const originalOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    return () => {
+      document.body.style.overflow = originalOverflow
+    }
+  }, [isOpen])
+
+  if (!isOpen) return null
+
+  const isDanger = variant === 'danger'
+
+  // Portal no body: o <main> do AppShell anima com transform, e um `fixed`
+  // dentro dele passaria a se posicionar relativo ao main, não à viewport.
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      onClick={() => {
+        if (!isLoading) onCancel()
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-[24px] border border-nect-border bg-nect-card p-6 shadow-2xl motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in duration-200"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirm-modal-title"
+      >
+        <div className="flex items-start gap-3">
+          {isDanger && (
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-nect-coral/10 text-nect-coral">
+              <AlertTriangle className="size-5" />
+            </span>
+          )}
+          <div className="flex-1">
+            <h3
+              id="confirm-modal-title"
+              className="font-heading text-xl font-extrabold text-nect-white"
+            >
+              {title}
+            </h3>
+            <div className="mt-2 text-sm text-nect-gray">{description}</div>
+          </div>
+        </div>
+
+        <div className="mt-6 flex items-center justify-end gap-3">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={isLoading}
+            className="cursor-pointer rounded-full px-5 py-2.5 text-sm font-semibold text-nect-gray transition-colors duration-200 hover:text-nect-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={isLoading}
+            className={cn(
+              'cursor-pointer rounded-full px-5 py-2.5 text-sm font-semibold text-nect-white transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50',
+              isDanger
+                ? 'bg-nect-coral shadow-lg shadow-nect-coral/20 hover:bg-nect-coral/90'
+                : 'bg-nect-violet shadow-lg shadow-nect-violet/20 hover:bg-nect-violet/90',
+            )}
+          >
+            {isLoading ? 'Aguarde...' : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+
+========== FILE: .\src\components\ui\DecorativeBackground.tsx ==========
+type Side = 'left' | 'right' | 'top' | 'bottom'
+
+interface Node {
+  cx: number
+  cy: number
+  r: number
+  from: Side
+  delay: number
+  driftDuration: string
+}
+
+// Posições espalhadas de propósito (sem alinhar em faixas/grade), cada nó entra
+// de um lado diferente e num instante diferente — nada de cadeia em zigue-zague.
+const nodes: Node[] = [
+  { cx: 55, cy: 95, r: 4, from: 'left', delay: 0, driftDuration: '7.2s' },
+  { cx: 340, cy: 130, r: 7, from: 'top', delay: 180, driftDuration: '8.6s' },
+  { cx: 480, cy: 60, r: 3, from: 'bottom', delay: 360, driftDuration: '6.4s' },
+  { cx: 130, cy: 230, r: 5, from: 'right', delay: 90, driftDuration: '9.1s' },
+  { cx: 210, cy: 40, r: 3, from: 'right', delay: 470, driftDuration: '7.8s' },
+  { cx: 30, cy: 350, r: 3, from: 'top', delay: 300, driftDuration: '6.9s' },
+  { cx: 250, cy: 310, r: 8, from: 'left', delay: 540, driftDuration: '8.1s' },
+  { cx: 410, cy: 260, r: 4, from: 'bottom', delay: 120, driftDuration: '7.5s' },
+  { cx: 540, cy: 380, r: 5, from: 'right', delay: 260, driftDuration: '9.6s' },
+  { cx: 90, cy: 480, r: 6, from: 'left', delay: 420, driftDuration: '6.7s' },
+  { cx: 300, cy: 520, r: 3, from: 'top', delay: 60, driftDuration: '8.3s' },
+  { cx: 460, cy: 540, r: 7, from: 'right', delay: 600, driftDuration: '7.1s' },
+  { cx: 180, cy: 620, r: 4, from: 'bottom', delay: 240, driftDuration: '9.3s' },
+  { cx: 390, cy: 650, r: 5, from: 'left', delay: 390, driftDuration: '6.6s' },
+  { cx: 520, cy: 610, r: 3, from: 'top', delay: 510, driftDuration: '8.8s' },
+]
+
+// Só alguns pares próximos ganham um traço — nem toda estrela precisa estar ligada.
+const connections: [number, number, number, number][] = [
+  [55, 95, 130, 230],
+  [210, 40, 340, 130],
+  [340, 130, 410, 260],
+  [30, 350, 90, 480],
+  [540, 380, 460, 540],
+  [300, 520, 180, 620],
+  [460, 540, 390, 650],
+  [390, 650, 520, 610],
+]
+
+const slideClass: Record<Side, string> = {
+  left: 'motion-safe:slide-in-from-left-[220px]',
+  right: 'motion-safe:slide-in-from-right-[220px]',
+  top: 'motion-safe:slide-in-from-top-[160px]',
+  bottom: 'motion-safe:slide-in-from-bottom-[160px]',
+}
+
+export function DecorativeBackground() {
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      {/* Orbs de gradiente flutuando lentamente, dão profundidade ao painel */}
+      <div className="motion-safe:animate-orb-drift-a absolute -left-10 top-10 size-72 rounded-full bg-nect-violet/25 blur-3xl" />
+      <div className="motion-safe:animate-orb-drift-b absolute -right-16 bottom-16 size-80 rounded-full bg-nect-coral/20 blur-3xl" />
+
+      {/* Rede de nós: cada um entra sozinho, de um lado e instante diferentes, e continua à deriva */}
+      <svg viewBox="0 0 600 700" className="h-full w-full">
+        <defs>
+          <linearGradient id="nect-conn-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="var(--color-nect-violet)" />
+            <stop offset="100%" stopColor="var(--color-nect-coral)" />
+          </linearGradient>
+          <radialGradient id="nect-node-grad">
+            <stop offset="0%" stopColor="var(--color-nect-lilac)" />
+            <stop offset="100%" stopColor="var(--color-nect-coral)" />
+          </radialGradient>
+          <filter id="nect-glow" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="3.5" />
+          </filter>
+        </defs>
+
+        {/* Conexões: camada própria, só um fade suave depois que os nós chegam — sem direção/forma fixa */}
+        <g
+          className="motion-safe:fill-mode-both motion-safe:animate-in motion-safe:fade-in duration-1000"
+          style={{ animationDelay: '650ms' }}
+          stroke="url(#nect-conn-grad)"
+          strokeOpacity="0.3"
+          strokeWidth="1.5"
+          fill="none"
+        >
+          {connections.map(([x1, y1, x2, y2], i) => (
+            <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} />
+          ))}
+        </g>
+
+        {nodes.map((node, i) => (
+          <g
+            key={i}
+            className={`motion-safe:fill-mode-both [animation-timing-function:cubic-bezier(0.16,1,0.3,1)] motion-safe:animate-in motion-safe:fade-in duration-1000 ${slideClass[node.from]}`}
+            style={{ animationDelay: `${node.delay}ms` }}
+          >
+            <g
+              className="motion-safe:animate-constellation-drift"
+              style={{ animationDuration: node.driftDuration, animationDelay: `${node.delay}ms` }}
+            >
+              <circle
+                cx={node.cx}
+                cy={node.cy}
+                r={node.r * 2.2}
+                fill="url(#nect-node-grad)"
+                fillOpacity="0.35"
+                filter="url(#nect-glow)"
+              />
+              <circle cx={node.cx} cy={node.cy} r={node.r} fill="url(#nect-node-grad)" />
+            </g>
+          </g>
+        ))}
+
+        {/* Elemento "pulso": cápsula com glow, ecoa o movimento/vida da identidade visual */}
+        <g className="motion-safe:animate-pulse-glow" style={{ transformOrigin: '558px 420px' }}>
+          <rect x="534" y="412" width="48" height="18" rx="9" fill="url(#nect-conn-grad)" fillOpacity="0.55" />
+          <circle cx="542" cy="442" r="4" fill="var(--color-nect-coral)" fillOpacity="0.6" />
+        </g>
+      </svg>
+    </div>
+  )
+}
+
+
+
+========== FILE: .\src\components\ui\EventCard.tsx ==========
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
+import { EventData } from '@/api/events';
+import { routes } from '@/lib/routes'
+import { rotuloPreco } from '@/lib/formatters'
+import { capaBackground } from '@/lib/capa'
+
+interface EventCardProps {
+  evento: EventData;
+}
+
+export default function EventCard({ evento }: EventCardProps) {
+  // Extraindo dia, mês e hora da string ISO do backend
+  const dataObj = new Date(evento.dataHora);
+  const dia = dataObj.getDate().toString().padStart(2, '0');
+  const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  const mes = meses[dataObj.getMonth()];
+  const hora = dataObj.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+  const precoFinal = rotuloPreco(evento);
+
+  return (
+    <Link
+      href={routes.eventos.detalhe(evento.id)}
+      className="group block cursor-pointer overflow-hidden rounded-2xl border border-nect-border bg-nect-card shadow-[0_18px_40px_-28px_rgba(0,0,0,1)] transition-all duration-300 hover:-translate-y-1 hover:border-nect-violet"
+    >
+
+      {/* Imagem de Capa */}
+      <div
+        className="relative h-40 bg-cover bg-center"
+        style={{
+          backgroundImage: capaBackground(evento.imagemCapa),
+        }}
+      >
+        <span className="absolute left-3 top-3 rounded-full border border-nect-border bg-nect-bg/70 px-3 py-1 text-xs font-semibold text-nect-lilac backdrop-blur">
+          {evento.categoria}
+        </span>
+      </div>
+
+      {/* Detalhes do Evento */}
+      <div className="p-5">
+        <h3 className="line-clamp-2 font-heading text-lg font-bold leading-snug text-nect-white">
+          {evento.titulo}
+        </h3>
+        <p className="mt-1 truncate text-sm text-nect-gray">{evento.local}</p>
+
+        {/* Badges de Data e Hora */}
+        <div className="mt-4 flex items-center gap-2 text-xs text-nect-gray">
+          <span className="rounded-lg border border-nect-border bg-nect-bg px-2 py-1">
+            {dia} {mes}
+          </span>
+          <span className="rounded-lg border border-nect-border bg-nect-bg px-2 py-1">{hora}</span>
+        </div>
+
+        {/* Preço e Botão de Ação */}
+        <div className="mt-5 flex items-center justify-between">
+          <span className={`text-sm font-semibold ${precoFinal === 'Gratuito' ? 'text-nect-coral' : 'text-nect-white'}`}>
+            {precoFinal}
+          </span>
+          <span className="grid size-9 place-items-center rounded-full bg-nect-violet text-nect-white transition-shadow duration-300 group-hover:shadow-[0_8px_20px_-4px_rgba(108,77,246,.9)]">
+            <ArrowRight className="size-4" />
+          </span>
+        </div>
+      </div>
+
+    </Link>
+  );
+}
+
+
+
+========== FILE: .\src\components\ui\LoadingScreen.tsx ==========
+export function LoadingScreen({ label = 'Carregando...' }: { label?: string }) {
+  return (
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-nect-gray">
+      <svg className="h-6 w-6 animate-spin text-nect-violet" viewBox="0 0 24 24" fill="none">
+        <circle
+          className="opacity-25"
+          cx="12"
+          cy="12"
+          r="10"
+          stroke="currentColor"
+          strokeWidth="4"
+        />
+        <path
+          className="opacity-75"
+          fill="currentColor"
+          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+        />
+      </svg>
+      <p className="text-sm">{label}</p>
+    </div>
+  )
+}
+
+
+========== FILE: .\src\components\ui\PasswordField.tsx ==========
+'use client'
+
+import { forwardRef, useState } from 'react'
+import { Eye, EyeOff, Lock } from 'lucide-react'
+import { TextField, type TextFieldProps } from './TextField'
+
+export interface PasswordFieldProps extends Omit<TextFieldProps, 'type' | 'rightIcon'> {
+  showTogglePassword?: boolean
+}
+
+export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
+  ({ leftIcon = <Lock className="size-4" />, showTogglePassword = true, ...props }, ref) => {
+    const [showPassword, setShowPassword] = useState(false)
+
+    const togglePasswordVisibility = () => {
+      setShowPassword((prev) => !prev)
+    }
+
+    return (
+      <TextField
+        ref={ref}
+        type={showPassword ? 'text' : 'password'}
+        leftIcon={leftIcon}
+        rightIcon={
+          showTogglePassword ? (
+            <button
+              type="button"
+              onClick={togglePasswordVisibility}
+              className="cursor-pointer text-nect-gray hover:text-nect-white focus:outline-none focus:text-nect-lilac transition-colors"
+              tabIndex={-1}
+              aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+            >
+              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            </button>
+          ) : undefined
+        }
+        {...props}
+      />
+    )
+  },
+)
+
+PasswordField.displayName = 'PasswordField'
+
+
+========== FILE: .\src\components\ui\SegmentedControl.tsx ==========
+'use client'
+
+import { useState } from 'react'
+import { cn } from '@/lib/cn'
+
+export interface SegmentedControlOption {
+  label: string
+  value: string
+}
+
+export interface SegmentedControlProps {
+  options: [SegmentedControlOption, SegmentedControlOption]
+  defaultValue?: string
+  value?: string
+  onChange?: (value: string) => void
+  className?: string
+}
+
+export function SegmentedControl({
+  options,
+  defaultValue,
+  value: controlledValue,
+  onChange,
+  className,
+}: SegmentedControlProps) {
+  const [internalValue, setInternalValue] = useState(defaultValue || options[0].value)
+
+  const isControlled = controlledValue !== undefined
+  const currentValue = isControlled ? controlledValue : internalValue
+
+  const handleSelect = (selectedValue: string) => {
+    if (!isControlled) {
+      setInternalValue(selectedValue)
+    }
+    onChange?.(selectedValue)
+  }
+
+  const selectedIndex = options.findIndex((option) => option.value === currentValue)
+
+  return (
+    <div
+      className={cn(
+        'relative flex w-full rounded-full border border-nect-border bg-nect-bg/80 p-1 backdrop-blur-sm select-none',
+        className
+      )}
+    >
+      {/* Indicador de Seleção Visual (Pill com transição) */}
+      <div
+        className="absolute bottom-1 top-1 w-[calc(50%-4px)] rounded-full bg-nect-violet shadow-md transition-all duration-200 ease-out"
+        style={{
+          left: selectedIndex === 1 ? 'calc(50% + 2px)' : '4px',
+        }}
+      />
+
+      {/* Opções Clicáveis */}
+      {options.map((option) => {
+        const isSelected = option.value === currentValue
+
+        return (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => handleSelect(option.value)}
+            className={cn(
+              'relative z-10 flex-1 cursor-pointer rounded-full py-1.5 text-center text-sm font-medium transition-colors duration-150 focus:outline-none',
+              isSelected ? 'text-white font-semibold' : 'text-nect-gray hover:text-nect-white'
+            )}
+          >
+            {option.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+
+========== FILE: .\src\components\ui\StatusIcon.tsx ==========
+import type { LucideIcon } from 'lucide-react'
+import { Mail, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { cn } from '@/lib/cn'
+
+type StatusIconVariant = 'pending' | 'success' | 'error'
+
+const variantConfig: Record<StatusIconVariant, { icon: LucideIcon; className: string }> = {
+  pending: {
+    icon: Mail,
+    className: 'bg-nect-violet/10 text-nect-violet border-nect-violet/30',
+  },
+  success: {
+    icon: CheckCircle2,
+    className: 'bg-nect-violet/10 text-nect-lilac border-nect-violet/30',
+  },
+  error: {
+    icon: AlertTriangle,
+    className: 'bg-nect-coral/10 text-nect-coral border-nect-coral/30',
+  },
+}
+
+interface StatusIconProps {
+  variant?: StatusIconVariant
+  className?: string
+}
+
+export function StatusIcon({ variant = 'pending', className }: StatusIconProps) {
+  const { icon: Icon, className: variantClassName } = variantConfig[variant]
+
+  return (
+    <div
+      className={cn(
+        'flex size-16 items-center justify-center rounded-full border',
+        variantClassName,
+        className,
+      )}
+    >
+      <Icon className="size-7" />
+    </div>
+  )
+}
+
+
+========== FILE: .\src\components\ui\StepProgress.tsx ==========
+'use client'
+
+import { cn } from '@/lib/cn'
+
+export interface StepProgressProps {
+  currentStep: number
+  totalSteps: number
+  showLabel?: boolean
+  className?: string
+}
+
+export function StepProgress({
+  currentStep,
+  totalSteps,
+  showLabel = true,
+  className,
+}: StepProgressProps) {
+  const percentage = Math.min(Math.max((currentStep / totalSteps) * 100, 0), 100)
+
+  return (
+    <div className={cn('flex w-full flex-col gap-2', className)}>
+      {showLabel && (
+        <div className="flex justify-between text-xs font-medium text-nect-gray">
+          <span>
+            Etapa <strong className="text-nect-lilac">{currentStep}</strong> de {totalSteps}
+          </span>
+          <span>{Math.round(percentage)}%</span>
+        </div>
+      )}
+
+      <div className="h-2 w-full overflow-hidden rounded-full bg-nect-border">
+        <div
+          className="h-full rounded-full bg-nect-violet transition-all duration-300 ease-out"
+          style={{ width: `${percentage}%` }}
+        />
+      </div>
+    </div>
+  )
+}
+
+
+========== FILE: .\src\components\ui\TextArea.tsx ==========
+'use client'
+
+import { forwardRef, type TextareaHTMLAttributes } from 'react'
+import { cn } from '../../lib/cn'
+
+export interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+  label?: string
+  error?: string
+  helperText?: string
+}
+
+export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
+  ({ label, error, helperText, className, id, name, ...props }, ref) => {
+    const textareaId = id || name
+
+    return (
+      <div className="flex w-full flex-col gap-1.5">
+        {label && (
+          <label htmlFor={textareaId} className="text-sm font-medium text-nect-white">
+            {label}
+          </label>
+        )}
+
+        <textarea
+          id={textareaId}
+          name={name}
+          ref={ref}
+          rows={4}
+          className={cn(
+            'w-full rounded-lg border border-nect-border bg-nect-bg px-4 py-2.5 text-sm text-nect-white placeholder:text-nect-gray transition-all duration-200 outline-none resize-none',
+            'focus:border-nect-violet focus:ring-1 focus:ring-nect-violet',
+            'disabled:cursor-not-allowed disabled:opacity-50',
+            error ? 'border-nect-coral focus:border-nect-coral focus:ring-nect-coral' : '',
+            className,
+          )}
+          {...props}
+        />
+
+        {error ? (
+          <span className="text-xs font-medium text-nect-coral">{error}</span>
+        ) : helperText ? (
+          <span className="text-xs text-nect-gray">{helperText}</span>
+        ) : null}
+      </div>
+    )
+  },
+)
+
+TextArea.displayName = 'TextArea'
+
+
+
+========== FILE: .\src\components\ui\TextField.tsx ==========
+'use client'
+
+import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react'
+import { cn } from '../../lib/cn'
+
+export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
+  label?: string
+  error?: string
+  helperText?: string
+  leftIcon?: ReactNode
+  rightIcon?: ReactNode
+}
+
+export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
+  ({ label, error, helperText, leftIcon, rightIcon, className, id, name, ...props }, ref) => {
+    const inputId = id || name
+
+    return (
+      <div className="flex w-full flex-col gap-1.5">
+        {label && (
+          <label htmlFor={inputId} className="text-sm font-medium text-nect-white">
+            {label}
+          </label>
+        )}
+
+        <div className="relative flex items-center">
+          {leftIcon && (
+            <div className="pointer-events-none absolute left-3.5 flex items-center justify-center text-nect-gray">
+              {leftIcon}
+            </div>
+          )}
+
+          <input
+            id={inputId}
+            name={name}
+            ref={ref}
+            className={cn(
+              'w-full rounded-lg border border-nect-border bg-nect-bg px-4 py-2.5 text-sm text-nect-white placeholder:text-nect-gray transition-all duration-200 outline-none',
+              'focus:border-nect-violet focus:ring-1 focus:ring-nect-violet',
+              'disabled:cursor-not-allowed disabled:opacity-50',
+              leftIcon ? 'pl-11' : '',
+              rightIcon ? 'pr-11' : '',
+              error ? 'border-nect-coral focus:border-nect-coral focus:ring-nect-coral' : '',
+              className
+            )}
+            {...props}
+          />
+          
+          {rightIcon && (
+            <div className="absolute right-3.5 flex items-center justify-center text-nect-gray">
+              {rightIcon}
+            </div>
+          )}
+        </div>
+
+        {error ? (
+          <span className="text-xs font-medium text-nect-coral">{error}</span>
+        ) : helperText ? (
+          <span className="text-xs text-nect-gray">{helperText}</span>
+        ) : null}
+      </div>
+    )
+  },
+)
+
+TextField.displayName = 'TextField'
+
+
+========== FILE: .\src\components\ui\Toast.tsx ==========
+'use client'
+
+import { useEffect } from 'react'
+import { AlertCircle, CheckCircle, Info, XCircle, X } from 'lucide-react'
+import { cn } from '@/lib/cn'
+
+export type ToastType = 'success' | 'error' | 'warning' | 'info'
+
+export interface ToastMessage {
+  id: string
+  title: string
+  description?: string
+  type?: ToastType
+  duration?: number
+}
+
+interface ToastProps {
+  toast: ToastMessage
+  onDismiss: (id: string) => void
+}
+
+const toastIcons = {
+  success: <CheckCircle className="size-5 text-nect-lilac shrink-0" />,
+  error: <XCircle className="size-5 text-nect-coral shrink-0" />,
+  warning: <AlertCircle className="size-5 text-amber-400 shrink-0" />,
+  info: <Info className="size-5 text-nect-lilac shrink-0" />,
+}
+
+const toastBorders = {
+  success: 'border-nect-violet/30',
+  error: 'border-nect-coral/30',
+  warning: 'border-amber-500/30',
+  info: 'border-nect-violet/30',
+}
+
+export function Toast({ toast, onDismiss }: ToastProps) {
+  const { id, title, description, type = 'info', duration = 4000 } = toast
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      onDismiss(id)
+    }, duration)
+
+    return () => clearTimeout(timer)
+  }, [id, duration, onDismiss])
+
+  return (
+    <div
+      className={cn(
+        'flex w-full max-w-sm items-start gap-3 rounded-xl border bg-nect-card/95 p-4 shadow-xl backdrop-blur-md transition-all duration-300 animate-in fade-in slide-in-from-top-2',
+        toastBorders[type]
+      )}
+    >
+      {toastIcons[type]}
+
+      <div className="flex-1 text-sm">
+        <h4 className="font-semibold text-nect-white">{title}</h4>
+        {description && <p className="mt-0.5 text-xs text-nect-gray">{description}</p>}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => onDismiss(id)}
+        className="cursor-pointer text-nect-gray hover:text-nect-white transition-colors p-0.5"
+      >
+        <X className="size-4" />
+      </button>
+    </div>
+  )
+}
+
+
+========== FILE: .\src\components\ui\ToastProvider.tsx ==========
+'use client'
+
+import { createContext, useContext, useState, useCallback, type ReactNode } from 'react'
+import { Toast, type ToastMessage } from './Toast'
+
+interface ToastContextData {
+  addToast: (toast: Omit<ToastMessage, 'id'>) => void
+  removeToast: (id: string) => void
+}
+
+const ToastContext = createContext<ToastContextData>({} as ToastContextData)
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toasts, setToasts] = useState<ToastMessage[]>([])
+
+  const addToast = useCallback((toast: Omit<ToastMessage, 'id'>) => {
+    const id = Math.random().toString(36).substring(2, 9)
+    const newToast = { id, ...toast }
+
+    setToasts((prev) => [...prev, newToast])
+  }, [])
+
+  const removeToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((toast) => toast.id !== id))
+  }, [])
+
+  return (
+    <ToastContext.Provider value={{ addToast, removeToast }}>
+      {children}
+      
+      {/* Fila de Toasts posicionada no canto superior direito */}
+      <div className="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-auto">
+        {toasts.map((toast) => (
+          <Toast key={toast.id} toast={toast} onDismiss={removeToast} />
+        ))}
+      </div>
+    </ToastContext.Provider>
+  )
+}
+
+export function useToast() {
+  const context = useContext(ToastContext)
+  if (!context) {
+    throw new Error('useToast deve ser usado dentro de um ToastProvider')
+  }
+  return context
+}
+
+
+========== FILE: .\src\contexts\AuthContext.tsx ==========
+'use client'
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react'
+import { useRouter } from 'next/navigation'
+import { getMe, type RegisterResponse } from '@/api/auth'
+import { routes } from '@/lib/routes'
+
+const TOKEN_KEY = 'nectone:token'
+const USER_KEY = 'nectone:user'
+
+export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated'
+
+interface AuthContextValue {
+  user: RegisterResponse | null
+  token: string | null
+  status: AuthStatus
+  isAuthenticated: boolean
+  isOrganizer: boolean
+  login: (token: string, user: RegisterResponse) => void
+  logout: () => void
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null)
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const router = useRouter()
+  const [user, setUser] = useState<RegisterResponse | null>(null)
+  const [token, setToken] = useState<string | null>(null)
+  const [status, setStatus] = useState<AuthStatus>('loading')
+
+  // Carrega a sessão uma única vez na montagem do provider.
+  // Se existir token no localStorage, valida com GET /auth/me.
+  useEffect(() => {
+    let active = true
+
+    const storedToken = window.localStorage.getItem(TOKEN_KEY)
+
+    if (!storedToken) {
+      setStatus('unauthenticated')
+      return
+    }
+
+    ;(async () => {
+      try {
+        const { data } = await getMe()
+        if (!active) return
+
+        setUser(data)
+        setToken(storedToken)
+        setStatus('authenticated')
+        window.localStorage.setItem(USER_KEY, JSON.stringify(data))
+      } catch {
+        if (!active) return
+
+        // Token inválido/expirado → limpa e volta pro estado "não logado".
+        window.localStorage.removeItem(TOKEN_KEY)
+        window.localStorage.removeItem(USER_KEY)
+        setUser(null)
+        setToken(null)
+        setStatus('unauthenticated')
+      }
+    })()
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const login = useCallback((newToken: string, newUser: RegisterResponse) => {
+    window.localStorage.setItem(TOKEN_KEY, newToken)
+    window.localStorage.setItem(USER_KEY, JSON.stringify(newUser))
+    setToken(newToken)
+    setUser(newUser)
+    setStatus('authenticated')
+  }, [])
+
+  const logout = useCallback(() => {
+    window.localStorage.removeItem(TOKEN_KEY)
+    window.localStorage.removeItem(USER_KEY)
+    setToken(null)
+    setUser(null)
+    setStatus('unauthenticated')
+    router.replace(routes.autenticacao.login)
+  }, [router])
+
+  // Quando o Axios detecta um 401 (token expirado no meio de uma request),
+  // dispara este evento e o provider se encarrega de deslogar e redirecionar.
+  useEffect(() => {
+    const handler = () => {
+      window.localStorage.removeItem(TOKEN_KEY)
+      window.localStorage.removeItem(USER_KEY)
+      setToken(null)
+      setUser(null)
+      setStatus('unauthenticated')
+      router.replace(routes.autenticacao.login)
+    }
+
+    window.addEventListener('nectone:unauthorized', handler)
+    return () => window.removeEventListener('nectone:unauthorized', handler)
+  }, [router])
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      token,
+      status,
+      isAuthenticated: status === 'authenticated',
+      isOrganizer: status === 'authenticated' && user?.role === 'organizador',
+      login,
+      logout,
+    }),
+    [user, token, status, login, logout],
+  )
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext)
+  if (!ctx) {
+    throw new Error('useAuth deve ser usado dentro de um <AuthProvider>')
+  }
+  return ctx
+}
+
+
+========== FILE: .\src\lib\capa.ts ==========
+const GRADIENTE_PADRAO =
+  'linear-gradient(135deg, var(--color-nect-violet) 0%, var(--color-nect-lilac) 45%, var(--color-nect-coral) 100%)'
+
+/**
+ * `background-image` da capa do evento. O gradiente fica sempre na camada de
+ * baixo: se o URL estiver quebrado ou fora do ar, o bloco mantém a arte em vez
+ * de virar um retângulo vazio.
+ */
+export function capaBackground(imagemCapa: string | null | undefined) {
+  const url = imagemCapa?.trim()
+  return url ? `url(${url}), ${GRADIENTE_PADRAO}` : GRADIENTE_PADRAO
+}
+
+
+
+========== FILE: .\src\lib\cn.ts ==========
+export function cn(...classes: Array<string | false | null | undefined>): string {
+  return classes.filter(Boolean).join(' ')
+}
+
+
+
+========== FILE: .\src\lib\env.ts ==========
+export const env = {
+  apiUrl: process.env.NEXT_PUBLIC_API_URL as string,
+}
+
+
+
+========== FILE: .\src\lib\formatters.ts ==========
+const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+
+export function formatarPreco(preco: number | null) {
+  if (preco === null) return 'Gratuito'
+  return moeda.format(preco)
+}
+
+/** Rótulo curto de preço, usado no card da listagem. */
+export function rotuloPreco(evento: { gratuito: boolean; preco: number | null }) {
+  return evento.gratuito || evento.preco === null ? 'Gratuito' : moeda.format(evento.preco)
+}
+
+
+
+========== FILE: .\src\lib\routes.ts ==========
+/**
+ * Fonte única das rotas internas do app.
+ *
+ * Toda página vive sob `src/app/pages/`, então toda URL começa com `/pages`.
+ * Usar estes helpers em vez de escrever o caminho na mão: se a estrutura de
+ * pastas mudar de novo, só este arquivo precisa acompanhar — e um link que
+ * aponta para rota inexistente vira erro de tipo, não tela em branco.
+ */
+export const routes = {
+  autenticacao: {
+    login: '/pages/autenticacao/login',
+    cadastro: '/pages/autenticacao/cadastro',
+    esqueciSenha: '/pages/autenticacao/esqueci-senha',
+    redefinirSenha: '/pages/autenticacao/redefinir-senha',
+    verificarEmail: '/pages/autenticacao/verificar-email',
+    verificarEmailCom: (email: string) =>
+      `/pages/autenticacao/verificar-email?email=${encodeURIComponent(email)}`,
+  },
+  eventos: {
+    lista: '/pages/eventos',
+    criar: '/pages/eventos/criar',
+    detalhe: (id: string) => `/pages/eventos/${id}`,
+  },
+  meusEventos: '/pages/meus-eventos',
+  /** Página de gestão do organizador: dados do evento, edição e participantes. */
+  gestaoEvento: (id: string, opcoes: { aba?: 'participantes'; editar?: boolean } = {}) => {
+    const query = new URLSearchParams()
+    if (opcoes.aba) query.set('aba', opcoes.aba)
+    if (opcoes.editar) query.set('editar', '1')
+    const qs = query.toString()
+    return `/pages/meus-eventos/${id}${qs ? `?${qs}` : ''}`
+  },
+  minhasInscricoes: '/pages/minhas-inscricoes',
+} as const
+
+
+
+========== FILE: .\src\lib\utils.ts ==========
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}

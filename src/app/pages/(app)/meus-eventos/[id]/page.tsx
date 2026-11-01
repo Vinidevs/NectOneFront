@@ -15,6 +15,7 @@ import {
   Ticket,
   Trash2,
   Users,
+  UsersRound, // 👈 Import adicionado
 } from 'lucide-react'
 import {
   deleteEvent,
@@ -437,6 +438,21 @@ function DetalhesEvento({ event }: { event: EventDetailData }) {
             ? 'Sem limite de vagas'
             : `${event.capacidade} vagas · ${event.vagasRestantes} restantes`}
         </Campo>
+        {/* 👇 NOVO CAMPO AQUI */}
+        <Campo rotulo="Comunidade">
+          {event.comunidade ? (
+            <Link
+              href={routes.comunidades.detalhe(event.comunidade.id)}
+              className="flex items-center gap-1.5 text-nect-violet hover:underline"
+            >
+              <UsersRound className="size-4" />
+              {event.comunidade.nome}
+            </Link>
+          ) : (
+            <span className="text-nect-gray">Nenhuma</span>
+          )}
+        </Campo>
+        {/* 👆 FIM DO NOVO CAMPO */}
         <Campo rotulo="Categoria">
           <span className="flex items-center gap-1.5">
             <Tag className="size-4 text-nect-violet" />

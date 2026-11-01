@@ -6,15 +6,13 @@ export interface EventoOrganizador {
   email: string
 }
 
+export interface EventoComunidade {
+  id: string
+  nome: string
+}
+
 export type EventStatus = 'published' | 'draft'
 
-/**
- * Formato devolvido pelo backend em GET /events, GET /events/mine, GET /events/:id,
- * POST /events e PUT /events/:id — o Prisma inclui sempre o organizador.
- *
- * `local` é a cidade/UF (o que a listagem filtra); `endereco` é o logradouro
- * completo. `preco` chega como número (o backend converte o Decimal).
- */
 export interface EventData {
   id: string
   titulo: string
@@ -32,15 +30,14 @@ export interface EventData {
   contadorVisualizacoes: number
   organizadorId: string
   organizador: EventoOrganizador
+  // 👇 Novos campos de comunidade
+  comunidadeId: string | null
+  comunidade: EventoComunidade | null
+  // 👆
   createdAt: string
   updatedAt: string
 }
 
-/**
- * GET /events/:id manda também o resumo de inscrições. `isRegistered` só é true
- * quando a requisição leva o token de quem está inscrito; `vagasRestantes` é
- * null quando o evento não tem capacidade definida.
- */
 export interface EventDetailData extends EventData {
   inscritos: number
   vagasRestantes: number | null
@@ -65,7 +62,6 @@ export interface ListEventsResponse {
   totalPages: number
 }
 
-/** Campos aceitos por POST /events (ver createEventSchema no backend). */
 export interface EventPayload {
   titulo: string
   descricao: string
@@ -79,9 +75,11 @@ export interface EventPayload {
   preco?: number
   tags?: string[]
   status?: EventStatus
+  // 👇 Novo campo
+  comunidadeId?: string | null
+  // 👆
 }
 
-/** Erros por campo devolvidos pelo backend quando o Zod recusa o payload. */
 export type EventFieldIssues = Partial<Record<keyof EventPayload, string[]>>
 
 export function listEvents(params: ListEventsParams = {}) {
