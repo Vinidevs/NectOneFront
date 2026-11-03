@@ -1,27 +1,32 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import axios from 'axios'
+import { Suspense, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { routes } from '@/lib/routes'
 import { OrganizerRoute } from '@/components/auth/OrganizerRoute'
 import { createEvent, type EventFieldIssues } from '@/api/events'
 import { useToast } from '@/components/ui/ToastProvider'
-import { EventForm, issuesParaErros, type EventFormValues } from '@/components/eventos/EventForm'
+import { EventForm, emptyEventForm, issuesParaErros, type EventFormValues } from '@/components/eventos/EventForm'
 import { EventFormPage } from '@/components/eventos/EventFormPage'
 import { toPayload } from '@/components/eventos/eventFormValues'
+import { lerErroDaApi } from '@/lib/apiError'
 
 export default function CriarEventoPage() {
   return (
     <OrganizerRoute>
-      <CriarEvento />
+      {/* useSearchParams (?comunidade= vindo da gestão da comunidade) precisa de Suspense. */}
+      <Suspense>
+        <CriarEvento />
+      </Suspense>
     </OrganizerRoute>
   )
 }
 
 function CriarEvento() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { addToast } = useToast()
+  const comunidadeId = searchParams.get('comunidade') ?? ''
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [serverErrors, setServerErrors] = useState({})
 
@@ -43,21 +48,12 @@ function CriarEvento() {
 
       router.push(routes.gestaoEvento(data.id))
     } catch (error) {
-      const resposta = axios.isAxiosError<{
-        issues?: EventFieldIssues
-        message?: unknown
-      }>(error)
-        ? error.response?.data
-        : undefined
-      const issues = resposta?.issues
-
+      const { message, issues } = lerErroDaApi<EventFieldIssues>(error)
       setServerErrors(issuesParaErros(issues))
       addToast({
         type: 'error',
         title: 'Não foi possível criar o evento',
-        description:
-          (typeof resposta?.message === 'string' ? resposta.message : undefined) ??
-          'Verifique os dados e tente novamente.',
+        description: message ?? 'Verifique os dados e tente novamente.',
       })
       setIsSubmitting(false)
     }
@@ -66,6 +62,7 @@ function CriarEvento() {
   return (
     <EventFormPage title="Criar evento" backHref={routes.meusEventos}>
       <EventForm
+        initialValues={{ ...emptyEventForm, comunidadeId }}
         submitLabel="Criar evento"
         isSubmitting={isSubmitting}
         serverErrors={serverErrors}

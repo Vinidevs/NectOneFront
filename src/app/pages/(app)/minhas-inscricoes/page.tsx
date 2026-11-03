@@ -34,7 +34,7 @@ export default function MinhasInscricoesPage() {
 function SkeletonCard() {
   return (
     <div className="animate-pulse overflow-hidden rounded-2xl border border-nect-border bg-nect-card">
-      <div className="h-40 bg-white/5" />
+      <div className="aspect-[2/1] bg-white/5" />
       <div className="space-y-3 p-5">
         <div className="h-4 w-3/4 rounded bg-white/5" />
         <div className="h-3 w-1/2 rounded bg-white/5" />

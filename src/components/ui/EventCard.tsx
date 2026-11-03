@@ -27,7 +27,7 @@ export default function EventCard({ evento }: EventCardProps) {
 
       {/* Imagem de Capa */}
       <div
-        className="relative h-40 bg-cover bg-center"
+        className="relative aspect-[2/1] bg-cover bg-center"
         style={{
           backgroundImage: capaBackground(evento.imagemCapa),
         }}

@@ -1,59 +1,78 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import { Search, Users } from 'lucide-react'
-import CommunityCard from '@/components/comunidades/CommunityCard'
-import { listCommunities, type CommunityData } from '@/api/communities'
+import { Suspense, useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Compass, Heart, Plus, Search, UsersRound, X } from 'lucide-react'
+import CommunityCard, { CommunityCardSkeleton } from '@/components/comunidades/CommunityCard'
+import {
+  listCommunities,
+  listFollowingCommunities,
+  type CommunityData,
+} from '@/api/communities'
+import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/components/ui/ToastProvider'
+import { routes } from '@/lib/routes'
+import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 9
 
-function SkeletonCard() {
+type Aba = 'explorar' | 'seguindo'
+
+export default function ComunidadesPage() {
   return (
-    <div className="animate-pulse overflow-hidden rounded-2xl border border-nect-border bg-nect-card">
-      <div className="h-40 bg-white/5" />
-      <div className="space-y-3 p-5">
-        <div className="h-4 w-3/4 rounded bg-white/5" />
-        <div className="h-3 w-1/2 rounded bg-white/5" />
-        <div className="h-3 w-1/3 rounded bg-white/5" />
-      </div>
+    // useSearchParams (aba na URL) precisa de um Suspense acima dele.
+    <Suspense fallback={<GradeSkeleton />}>
+      <Comunidades />
+    </Suspense>
+  )
+}
+
+function GradeSkeleton() {
+  return (
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <CommunityCardSkeleton key={i} />
+      ))}
     </div>
   )
 }
 
-export default function CommunityListingPage() {
+function Comunidades() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const { isAuthenticated, isOrganizer } = useAuth()
   const { addToast } = useToast()
+
+  // "Seguindo" só existe para quem está logado.
+  const aba: Aba = isAuthenticated && searchParams.get('aba') === 'seguindo' ? 'seguindo' : 'explorar'
 
   const [busca, setBusca] = useState('')
   const [buscaDebounced, setBuscaDebounced] = useState('')
-
   const [comunidades, setComunidades] = useState<CommunityData[]>([])
-  const [page, setPage] = useState(1)
-  const [totalPages, setTotalPages] = useState(1)
+  const [pagina, setPagina] = useState({ atual: 1, total: 1, registros: 0 })
   const [carregando, setCarregando] = useState(true)
   const [carregandoMais, setCarregandoMais] = useState(false)
 
-  // Debounce da busca textual
+  // Debounce da busca para não disparar uma requisição por tecla.
   useEffect(() => {
-    const timer = setTimeout(() => setBuscaDebounced(busca), 400)
+    const timer = setTimeout(() => setBuscaDebounced(busca.trim()), 400)
     return () => clearTimeout(timer)
   }, [busca])
 
-  const buscarComunidades = useCallback(
-    async (targetPage: number, append: boolean) => {
+  const buscar = useCallback(
+    async (page: number, append: boolean) => {
       if (append) setCarregandoMais(true)
       else setCarregando(true)
 
       try {
-        const { data } = await listCommunities({
-          page: targetPage,
-          pageSize: PAGE_SIZE,
-          search: buscaDebounced || undefined,
-        })
+        const { data } =
+          aba === 'seguindo'
+            ? await listFollowingCommunities({ page, pageSize: PAGE_SIZE })
+            : await listCommunities({ page, pageSize: PAGE_SIZE, search: buscaDebounced || undefined })
 
-        setComunidades((prev) => (append ? [...prev, ...data.data] : data.data))
-        setPage(data.page)
-        setTotalPages(data.totalPages)
+        setComunidades((atuais) => (append ? [...atuais, ...data.data] : data.data))
+        setPagina({ atual: data.page, total: data.totalPages, registros: data.total })
       } catch {
         addToast({
           type: 'error',
@@ -65,81 +84,135 @@ export default function CommunityListingPage() {
         setCarregandoMais(false)
       }
     },
-    [buscaDebounced, addToast]
+    [aba, buscaDebounced, addToast],
   )
 
-  // Refaz a busca do zero quando a busca debounced muda
   useEffect(() => {
-    buscarComunidades(1, false)
-  }, [buscarComunidades])
+    buscar(1, false)
+  }, [buscar])
 
-  const carregarMais = () => {
-    if (carregandoMais || page >= totalPages) return
-    buscarComunidades(page + 1, true)
+  // A rota de "seguindo" não tem busca no back; filtra o que já veio.
+  const visiveis =
+    aba === 'seguindo' && buscaDebounced
+      ? comunidades.filter((c) => c.nome.toLowerCase().includes(buscaDebounced.toLowerCase()))
+      : comunidades
+
+  function trocarAba(proxima: Aba) {
+    router.replace(proxima === 'seguindo' ? routes.comunidades.seguindo : routes.comunidades.lista, {
+      scroll: false,
+    })
   }
 
-  const limparBusca = () => setBusca('')
-
   return (
-    <div className="mx-auto max-w-6xl px-5 pb-16 pt-10 md:pt-14">
-      {/* Hero Section + Busca */}
-      <section>
-        <h1 className="font-heading text-3xl font-extrabold leading-tight md:text-5xl">
-          Descubra <span className="text-nect-violet">comunidades</span>.
-        </h1>
-        <p className="mt-3 max-w-lg text-nect-gray">
-          Encontre grupos, coletivos e organizações que compartilham os seus interesses.
-        </p>
-
-        <div className="mt-7 rounded-[20px] border border-nect-border bg-nect-card/70 p-3 shadow-[0_20px_60px_-30px_rgba(0,0,0,.9)] md:p-4">
-          <div className="flex flex-1 items-center gap-2 rounded-2xl border border-nect-border bg-nect-bg px-4 py-3 transition focus-within:border-nect-violet">
-            <Search className="size-[18px] text-nect-gray" strokeWidth={2} />
-            <input
-              type="text"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar comunidades por nome..."
-              className="w-full bg-transparent text-sm text-nect-white outline-none placeholder:text-nect-gray"
-            />
-          </div>
+    <div className="mx-auto max-w-6xl px-5 pb-16 pt-8 md:pt-14">
+      <section className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-nect-violet/25 bg-nect-violet/10 px-3 py-1 text-xs font-semibold text-nect-lilac">
+            <UsersRound className="size-3.5" />
+            Comunidades
+          </span>
+          <h1 className="mt-4 font-heading text-3xl font-extrabold leading-tight md:text-5xl">
+            Encontre a sua <span className="text-brand-gradient">turma</span>.
+          </h1>
+          <p className="mt-3 max-w-lg text-sm text-nect-gray md:text-base">
+            Grupos, coletivos e organizações que fazem eventos sobre o que você curte. Siga para não perder nenhum.
+          </p>
         </div>
+
+        {isOrganizer && (
+          <Link
+            href={routes.comunidades.criar}
+            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform duration-200 hover:-translate-y-px active:translate-y-0"
+          >
+            <Plus className="size-4" />
+            Criar comunidade
+          </Link>
+        )}
       </section>
 
-      {/* Listagem de Resultados */}
+      <div className="mt-8 flex flex-col gap-3 rounded-[20px] border border-nect-border bg-nect-card/70 p-3 shadow-[0_20px_60px_-30px_rgba(0,0,0,.9)] backdrop-blur sm:flex-row sm:items-center">
+        <label className="flex flex-1 items-center gap-2 rounded-2xl border border-nect-border bg-nect-bg px-4 py-3 transition focus-within:border-nect-violet">
+          <Search className="size-[18px] shrink-0 text-nect-gray" />
+          <span className="sr-only">Buscar comunidades</span>
+          <input
+            type="search"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder={aba === 'seguindo' ? 'Filtrar comunidades que você segue' : 'Buscar comunidades por nome'}
+            className="w-full min-w-0 bg-transparent text-sm text-nect-white outline-none placeholder:text-nect-gray [&::-webkit-search-cancel-button]:hidden"
+          />
+          {busca && (
+            <button
+              type="button"
+              onClick={() => setBusca('')}
+              aria-label="Limpar busca"
+              className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-full text-nect-gray transition-colors hover:bg-white/5 hover:text-nect-white"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
+        </label>
+
+        {isAuthenticated && (
+          <div role="tablist" aria-label="Filtrar comunidades" className="flex shrink-0 rounded-full border border-nect-border bg-nect-bg p-0.5">
+            {(
+              [
+                { valor: 'explorar', rotulo: 'Explorar', icone: Compass },
+                { valor: 'seguindo', rotulo: 'Seguindo', icone: Heart },
+              ] as const
+            ).map(({ valor, rotulo, icone: Icone }) => (
+              <button
+                key={valor}
+                type="button"
+                role="tab"
+                aria-selected={aba === valor}
+                onClick={() => trocarAba(valor)}
+                className={cn(
+                  'flex flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-all duration-200 sm:flex-none',
+                  aba === valor ? 'bg-nect-violet text-nect-white shadow-md shadow-nect-violet/30' : 'text-nect-gray hover:text-nect-white',
+                )}
+              >
+                <Icone className="size-3.5" />
+                {rotulo}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
       <section className="mt-10">
-        <div className="mb-5 flex items-baseline justify-between">
-          <h2 className="font-heading text-xl font-extrabold">Comunidades em destaque</h2>
+        <div className="mb-5 flex items-baseline justify-between gap-3">
+          <h2 className="font-heading text-xl font-extrabold">
+            {aba === 'seguindo' ? 'Comunidades que você segue' : buscaDebounced ? 'Resultados da busca' : 'Todas as comunidades'}
+          </h2>
           {!carregando && (
-            <span className="text-sm text-nect-gray">
-              {comunidades.length} comunidade{comunidades.length !== 1 ? 's' : ''}
+            <span className="shrink-0 text-sm text-nect-gray">
+              {aba === 'seguindo' && buscaDebounced ? visiveis.length : pagina.registros} no total
             </span>
           )}
         </div>
 
         {carregando ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <SkeletonCard key={i} />
-            ))}
-          </div>
-        ) : comunidades.length > 0 ? (
+          <GradeSkeleton />
+        ) : visiveis.length > 0 ? (
           <>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {comunidades.map((comunidade, index) => (
+              {visiveis.map((comunidade, index) => (
                 <div
                   key={comunidade.id}
-                  className="motion-safe:fill-mode-both motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 duration-500"
+                  className="h-full motion-safe:fill-mode-both motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 duration-500"
                   style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
                 >
-                  <CommunityCard community={comunidade} />
+                  <CommunityCard community={comunidade} href={routes.comunidades.detalhe(comunidade.id)} />
                 </div>
               ))}
             </div>
 
-            {page < totalPages && (
+            {pagina.atual < pagina.total && (
               <div className="mt-8 flex justify-center">
                 <button
-                  onClick={carregarMais}
+                  type="button"
+                  onClick={() => buscar(pagina.atual + 1, true)}
                   disabled={carregandoMais}
                   className="cursor-pointer rounded-full border border-nect-border px-6 py-2.5 text-sm font-semibold text-nect-white transition-colors duration-200 hover:border-nect-violet disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -149,26 +222,62 @@ export default function CommunityListingPage() {
             )}
           </>
         ) : (
-          /* Estado Vazio (Empty State) */
-          <div className="py-20 text-center">
-            <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-nect-border text-nect-gray">
-              <Users className="size-[22px]" strokeWidth={1.8} />
-            </div>
-            <p className="mt-4 font-heading text-lg font-extrabold">Nenhuma comunidade encontrada</p>
-            <p className="mt-1 text-sm text-nect-gray">
-              {buscaDebounced ? 'Tente buscar por outro nome.' : 'Ainda não há comunidades cadastradas.'}
-            </p>
-            {buscaDebounced && (
-              <button
-                onClick={limparBusca}
-                className="mt-5 cursor-pointer rounded-full border border-nect-violet px-5 py-2 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white"
-              >
-                Limpar busca
-              </button>
-            )}
-          </div>
+          <EstadoVazio
+            aba={aba}
+            buscando={!!buscaDebounced}
+            onLimpar={() => setBusca('')}
+            onExplorar={() => trocarAba('explorar')}
+          />
         )}
       </section>
+    </div>
+  )
+}
+
+function EstadoVazio({
+  aba,
+  buscando,
+  onLimpar,
+  onExplorar,
+}: {
+  aba: Aba
+  buscando: boolean
+  onLimpar: () => void
+  onExplorar: () => void
+}) {
+  const botao =
+    'mt-5 cursor-pointer rounded-full border border-nect-violet px-5 py-2 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white'
+
+  return (
+    <div className="rounded-2xl border border-dashed border-nect-border px-6 py-20 text-center">
+      <span className="mx-auto grid size-14 place-items-center rounded-2xl border border-nect-border bg-nect-card text-nect-violet">
+        <UsersRound className="size-6" strokeWidth={1.8} />
+      </span>
+      <p className="mt-4 font-heading text-lg font-extrabold">
+        {buscando
+          ? 'Nenhuma comunidade com esse nome'
+          : aba === 'seguindo'
+            ? 'Você ainda não segue nenhuma comunidade'
+            : 'Ainda não há comunidades por aqui'}
+      </p>
+      <p className="mx-auto mt-1 max-w-sm text-sm text-nect-gray">
+        {buscando
+          ? 'Confira a grafia ou tente outro termo.'
+          : aba === 'seguindo'
+            ? 'Explore as comunidades e siga as que combinam com você.'
+            : 'Assim que um organizador criar a primeira, ela aparece aqui.'}
+      </p>
+      {buscando ? (
+        <button type="button" onClick={onLimpar} className={botao}>
+          Limpar busca
+        </button>
+      ) : (
+        aba === 'seguindo' && (
+          <button type="button" onClick={onExplorar} className={botao}>
+            Explorar comunidades
+          </button>
+        )
+      )}
     </div>
   )
 }

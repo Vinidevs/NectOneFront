@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import axios from 'axios'
@@ -15,7 +15,7 @@ import {
   Ticket,
   Trash2,
   Users,
-  UsersRound, // 👈 Import adicionado
+  UsersRound,
 } from 'lucide-react'
 import {
   deleteEvent,
@@ -34,14 +34,14 @@ import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { useToast } from '@/components/ui/ToastProvider'
 import { capaBackground } from '@/lib/capa'
 import { formatarPreco } from '@/lib/formatters'
-import { cn } from '@/lib/utils'
+import { AbaBotao, Abas, Campo, ContadorAba, Indicador, acaoGestao } from '@/components/gestao/GestaoUI'
 import { routes } from '@/lib/routes'
 
 type LoadStatus = 'loading' | 'ready' | 'not-found' | 'forbidden' | 'error'
 type Aba = 'detalhes' | 'participantes'
 
 const dataLonga = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeStyle: 'short' })
-const dataCurta = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+const dataCurta = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 export default function GestaoEventoPage() {
   return (
@@ -211,7 +211,7 @@ function GestaoEvento() {
   const ocupacao = event.capacidade ? Math.min(Math.round((event.inscritos / event.capacidade) * 100), 100) : null
 
   return (
-    <div className="mx-auto max-w-5xl px-5 pb-16 pt-10 md:pt-14">
+    <div className="mx-auto max-w-5xl px-5 pb-16 pt-8 md:pt-14">
       <Link
         href={routes.meusEventos}
         className="inline-flex cursor-pointer items-center gap-2 text-sm text-nect-gray transition-colors duration-200 hover:text-nect-white"
@@ -247,28 +247,22 @@ function GestaoEvento() {
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           {!editando && (
-            <button
-              type="button"
-              onClick={() => irPara({ editar: true })}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-brand-gradient px-5 py-2.5 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform duration-200 hover:-translate-y-px active:translate-y-0"
-            >
+            <button type="button" onClick={() => irPara({ editar: true })} className={acaoGestao.primaria}>
               <Pencil className="size-4" />
               Editar
             </button>
           )}
-          <Link
-            href={routes.eventos.detalhe(event.id)}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-nect-border bg-white/5 px-5 py-2.5 text-sm font-semibold text-nect-white transition-colors duration-200 hover:bg-white/10"
-          >
+          <Link href={routes.eventos.detalhe(event.id)} className={acaoGestao.secundaria}>
             <ExternalLink className="size-4" />
-            Ver página pública
+            <span className="sm:hidden">Ver página</span>
+            <span className="hidden sm:inline">Ver página pública</span>
           </Link>
           <button
             type="button"
             onClick={() => setConfirmandoExclusao(true)}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-nect-coral/30 bg-nect-coral/10 px-5 py-2.5 text-sm font-semibold text-nect-coral transition-colors duration-200 hover:bg-nect-coral/20"
+            className={`${acaoGestao.perigo} col-span-2 sm:col-span-1`}
           >
             <Trash2 className="size-4" />
             Excluir
@@ -302,15 +296,15 @@ function GestaoEvento() {
       </div>
 
       {/* Abas */}
-      <div role="tablist" aria-label="Seções do evento" className="mt-10 flex gap-6 border-b border-nect-border">
+      <Abas rotulo="Seções do evento">
         <AbaBotao ativa={aba === 'detalhes'} onClick={() => irPara({})}>
           Detalhes
         </AbaBotao>
         <AbaBotao ativa={aba === 'participantes'} onClick={() => irPara({ aba: 'participantes' })}>
           Participantes
-          <span className="ml-2 rounded-full bg-white/5 px-2 py-0.5 text-xs text-nect-gray">{event.inscritos}</span>
+          <ContadorAba>{event.inscritos}</ContadorAba>
         </AbaBotao>
-      </div>
+      </Abas>
 
       <section role="tabpanel" className="mt-6">
         {aba === 'participantes' ? (
@@ -358,49 +352,11 @@ function GestaoEvento() {
   )
 }
 
-function Indicador({ icone, rotulo, children }: { icone: ReactNode; rotulo: string; children: ReactNode }) {
-  return (
-    <div className="rounded-2xl border border-nect-border bg-nect-card/70 px-4 py-3.5">
-      <span className="flex items-center gap-1.5 text-xs text-nect-gray">
-        <span className="text-nect-violet">{icone}</span>
-        {rotulo}
-      </span>
-      <div className="mt-1.5 font-heading text-xl font-extrabold text-nect-white">{children}</div>
-    </div>
-  )
-}
-
-function AbaBotao({ ativa, onClick, children }: { ativa: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={ativa}
-      onClick={onClick}
-      className={cn(
-        'relative -mb-px flex cursor-pointer items-center border-b-2 pb-3 text-sm font-semibold transition-colors duration-200',
-        ativa ? 'border-nect-violet text-nect-white' : 'border-transparent text-nect-gray hover:text-nect-white',
-      )}
-    >
-      {children}
-    </button>
-  )
-}
-
-function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-nect-gray">{rotulo}</dt>
-      <dd className="mt-1 text-sm text-nect-white">{children}</dd>
-    </div>
-  )
-}
-
 function DetalhesEvento({ event }: { event: EventDetailData }) {
   return (
     <div className="grid gap-6 md:grid-cols-3">
       <div className="overflow-hidden rounded-2xl border border-nect-border bg-nect-card/70 md:col-span-2">
-        <div className="h-48 bg-cover bg-center md:h-56" style={{ backgroundImage: capaBackground(event.imagemCapa) }} />
+        <div className="aspect-[2/1] bg-cover bg-center" style={{ backgroundImage: capaBackground(event.imagemCapa) }} />
         <div className="p-5 md:p-6">
           <h2 className="font-heading text-sm font-extrabold uppercase tracking-wide text-nect-gray">Sobre o evento</h2>
           <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-nect-white/90">{event.descricao}</p>
@@ -438,21 +394,21 @@ function DetalhesEvento({ event }: { event: EventDetailData }) {
             ? 'Sem limite de vagas'
             : `${event.capacidade} vagas · ${event.vagasRestantes} restantes`}
         </Campo>
-        {/* 👇 NOVO CAMPO AQUI */}
         <Campo rotulo="Comunidade">
           {event.comunidade ? (
             <Link
               href={routes.comunidades.detalhe(event.comunidade.id)}
-              className="flex items-center gap-1.5 text-nect-violet hover:underline"
+              className="inline-flex cursor-pointer items-center gap-1.5 text-nect-lilac"
             >
-              <UsersRound className="size-4" />
-              {event.comunidade.nome}
+              <UsersRound className="size-4 shrink-0 text-nect-violet" />
+              <span className="underline decoration-nect-lilac/40 underline-offset-4 transition-colors duration-200 hover:decoration-nect-lilac">
+                {event.comunidade.nome}
+              </span>
             </Link>
           ) : (
             <span className="text-nect-gray">Nenhuma</span>
           )}
         </Campo>
-        {/* 👆 FIM DO NOVO CAMPO */}
         <Campo rotulo="Categoria">
           <span className="flex items-center gap-1.5">
             <Tag className="size-4 text-nect-violet" />

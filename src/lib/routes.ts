@@ -19,14 +19,18 @@ export const routes = {
   eventos: {
     lista: '/pages/eventos',
     criar: '/pages/eventos/criar',
+    /** Criar evento já vinculado a uma comunidade (vem da gestão da comunidade). */
+    criarNaComunidade: (comunidadeId: string) =>
+      `/pages/eventos/criar?comunidade=${encodeURIComponent(comunidadeId)}`,
     detalhe: (id: string) => `/pages/eventos/${id}`,
   },
-  // NOVO BLOCO DE COMUNIDADES
   comunidades: {
     lista: '/pages/comunidades',
+    /** Aba "Seguindo" da listagem (comunidades que o usuário logado segue). */
+    seguindo: '/pages/comunidades?aba=seguindo',
+    criar: '/pages/comunidades/criar',
     detalhe: (id: string) => `/pages/comunidades/${id}`,
   },
-  // FIM DO NOVO BLOCO
   meusEventos: '/pages/meus-eventos',
   /** Página de gestão do organizador: dados do evento, edição e participantes. */
   gestaoEvento: (id: string, opcoes: { aba?: 'participantes'; editar?: boolean } = {}) => {
@@ -37,4 +41,16 @@ export const routes = {
     return `/pages/meus-eventos/${id}${qs ? `?${qs}` : ''}`
   },
   minhasInscricoes: '/pages/minhas-inscricoes',
+  minhasComunidades: '/pages/minhas-comunidades',
+  /** Gestão da comunidade pelo dono: dados, edição, eventos e seguidores. */
+  gestaoComunidade: (
+    id: string,
+    opcoes: { aba?: 'eventos' | 'seguidores'; editar?: boolean } = {},
+  ) => {
+    const query = new URLSearchParams()
+    if (opcoes.aba) query.set('aba', opcoes.aba)
+    if (opcoes.editar) query.set('editar', '1')
+    const qs = query.toString()
+    return `/pages/minhas-comunidades/${id}${qs ? `?${qs}` : ''}`
+  },
 } as const

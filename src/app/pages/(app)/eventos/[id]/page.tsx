@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import axios from 'axios'
-import { ArrowLeft, Calendar, Eye, MapPin, Pencil, Ticket, Users } from 'lucide-react'
+import { ArrowLeft, Calendar, Eye, MapPin, Pencil, Ticket, Users, UsersRound } from 'lucide-react'
 import { formatarPreco } from '@/lib/formatters'
 import { capaBackground } from '@/lib/capa'
 import { getEventById, type EventDetailData } from '@/api/events'
@@ -18,7 +18,7 @@ type RequestState = 'loading' | 'success' | 'not-found' | 'error'
 function DetalheSkeleton() {
   return (
     <div className="mx-auto max-w-3xl animate-pulse px-5 pb-16 pt-10 md:pt-14">
-      <div className="h-64 w-full rounded-2xl bg-white/5" />
+      <div className="aspect-[2/1] w-full rounded-2xl bg-white/5" />
       <div className="mt-6 h-6 w-24 rounded-full bg-white/5" />
       <div className="mt-3 h-9 w-2/3 rounded bg-white/5" />
       <div className="mt-6 space-y-3">
@@ -37,6 +37,9 @@ export default function EventoDetalhePage() {
   const [event, setEvent] = useState<EventDetailData | null>(null)
   const [status, setStatus] = useState<RequestState>('loading')
 
+  // A resposta muda conforme quem está logado (isRegistered), então espera a
+  // sessão resolver antes de buscar: buscar antes e de novo depois contaria duas
+  // visualizações. Trocar de conta busca outra vez.
   const viewerId = authStatus === 'loading' ? undefined : (user?.id ?? null)
 
   useEffect(() => {
@@ -119,7 +122,7 @@ export default function EventoDetalhePage() {
 
       <article className="mt-5 overflow-hidden rounded-2xl border border-nect-border bg-nect-card shadow-[0_18px_40px_-28px_rgba(0,0,0,1)]">
         <div
-          className="h-56 w-full bg-cover bg-center md:h-72"
+          className="aspect-[2/1] w-full bg-cover bg-center"
           style={{
             backgroundImage: capaBackground(event.imagemCapa),
           }}
@@ -152,21 +155,18 @@ export default function EventoDetalhePage() {
             <h1 className="font-heading text-3xl font-extrabold leading-tight text-nect-white md:text-4xl">
               {event.titulo}
             </h1>
-            
-            {/* 👇 NOVO BLOCO: Nome da comunidade */}
             {event.comunidade && (
-              <p className="text-sm text-nect-gray">
-                Organizado pela comunidade{' '}
+              <p className="flex flex-wrap items-center gap-1.5 text-sm text-nect-gray">
+                <UsersRound className="size-4 text-nect-violet" />
+                Evento da comunidade
                 <Link
                   href={routes.comunidades.detalhe(event.comunidade.id)}
-                  className="font-semibold text-nect-violet hover:underline"
+                  className="cursor-pointer font-semibold text-nect-lilac underline decoration-nect-lilac/40 underline-offset-4 transition-colors duration-200 hover:decoration-nect-lilac"
                 >
                   {event.comunidade.nome}
                 </Link>
               </p>
             )}
-            {/* 👆 FIM DO NOVO BLOCO */}
-
           </div>
 
           <div className="grid gap-3 text-sm text-nect-white sm:grid-cols-2">

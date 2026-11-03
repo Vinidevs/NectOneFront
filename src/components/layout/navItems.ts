@@ -1,32 +1,37 @@
-import { CalendarCheck, Compass, Ticket, Users, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, Compass, Shapes, Ticket, UsersRound, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { routes } from '@/lib/routes'
 
 interface NavItem {
   href: string
   label: string
-  /** Rótulo curto da BottomNav, onde a largura é de 1/3 da tela. */
+  /** Rótulo curto da BottomNav, onde cada item tem só uma fração da largura. */
   shortLabel: string
   icon: LucideIcon
   visivelPara: 'todos' | 'logado' | 'organizador'
 }
 
-// Criar evento mora em /pages/eventos/criar, mas pertence a "Meus eventos".
-const telaDeGestao = /^\/pages\/eventos\/criar\/?$/
+// Telas que moram fora da pasta do item, mas pertencem a ele no menu.
+const criarEvento = /^\/pages\/eventos\/criar\/?$/
+const criarComunidade = /^\/pages\/comunidades\/criar\/?$/
 
 export function isNavItemActive(href: string, pathname: string) {
-  if (href === routes.meusEventos && telaDeGestao.test(pathname)) return true
-  if (href === routes.eventos.lista && telaDeGestao.test(pathname)) return false
+  if (href === routes.meusEventos && criarEvento.test(pathname)) return true
+  if (href === routes.eventos.lista && criarEvento.test(pathname)) return false
+  if (href === routes.minhasComunidades && criarComunidade.test(pathname)) return true
+  if (href === routes.comunidades.lista && criarComunidade.test(pathname)) return false
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
 const navItems: NavItem[] = [
   { href: routes.eventos.lista, label: 'Eventos', shortLabel: 'Eventos', icon: Compass, visivelPara: 'todos' },
-  
-  // 👇 NOVO ITEM AQUI
-  { href: routes.comunidades.lista, label: 'Comunidades', shortLabel: 'Comunidades', icon: Users, visivelPara: 'todos' },
-  // 👆 FIM DO NOVO ITEM
-
+  {
+    href: routes.comunidades.lista,
+    label: 'Comunidades',
+    shortLabel: 'Comunidades',
+    icon: UsersRound,
+    visivelPara: 'todos',
+  },
   {
     href: routes.minhasInscricoes,
     label: 'Minhas inscrições',
@@ -41,12 +46,20 @@ const navItems: NavItem[] = [
     icon: CalendarCheck,
     visivelPara: 'organizador',
   },
+  {
+    href: routes.minhasComunidades,
+    label: 'Minhas comunidades',
+    shortLabel: 'Minhas comunidades',
+    icon: Shapes,
+    visivelPara: 'organizador',
+  },
 ]
 
 /**
- * Itens da Sidebar e da BottomNav. "Minhas inscrições" vale para qualquer conta
- * (organizador também se inscreve em evento dos outros); "Meus eventos" só para
- * organizador, já que a página é protegida pelo OrganizerRoute.
+ * Itens da Sidebar e da BottomNav. Eventos e Comunidades são públicos; "Minhas
+ * inscrições" vale para qualquer conta (organizador também se inscreve em evento
+ * dos outros); as telas de gestão só para organizador, já que são protegidas
+ * pelo OrganizerRoute.
  */
 export function useNavItems() {
   const { isAuthenticated, isOrganizer } = useAuth()

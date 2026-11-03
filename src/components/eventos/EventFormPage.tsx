@@ -20,8 +20,9 @@ export function EventFormPage({
 }) {
   return (
     <div className="pb-24">
-      <header className="sticky top-0 z-20 border-b border-nect-border bg-nect-bg/80 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-4xl items-center gap-3 px-5">
+      {/* No celular fica logo abaixo da barra do AppShell (h-14). */}
+      <header className="sticky top-14 z-20 border-b border-nect-border bg-nect-bg/80 backdrop-blur md:top-0">
+        <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-5 md:h-16">
           <Link
             href={backHref}
             className="flex cursor-pointer items-center gap-2 text-sm text-nect-gray transition-colors duration-200 hover:text-nect-white"
@@ -33,7 +34,7 @@ export function EventFormPage({
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-5 pt-8">{children}</main>
+      <main className="mx-auto max-w-5xl px-5 pt-6 md:pt-8">{children}</main>
     </div>
   )
 }

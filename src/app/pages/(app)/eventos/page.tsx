@@ -1,69 +1,69 @@
-'use client';
+'use client'
 
-import { useState, useEffect, useCallback } from 'react';
-import { Search } from 'lucide-react';
-import EventCard from '@/components/ui/EventCard';
-import { listEvents, type EventData } from '@/api/events';
-import { useToast } from '@/components/ui/ToastProvider';
+import { useState, useEffect, useCallback } from 'react'
+import { Search } from 'lucide-react'
+import EventCard from '@/components/ui/EventCard'
+import { listEvents, type EventData } from '@/api/events'
+import { useToast } from '@/components/ui/ToastProvider'
 
-const categorias = ['Todos', 'Shows', 'Esportes', 'Cultura', 'Tecnologia', 'Gastronomia'];
-const PAGE_SIZE = 9;
+const categorias = ['Todos', 'Shows', 'Esportes', 'Cultura', 'Tecnologia', 'Gastronomia']
+const PAGE_SIZE = 9
 
 function toISODate(date: Date) {
-  return date.toISOString().slice(0, 10);
+  return date.toISOString().slice(0, 10)
 }
 
 function SkeletonCard() {
   return (
     <div className="animate-pulse overflow-hidden rounded-2xl border border-nect-border bg-nect-card">
-      <div className="h-40 bg-white/5" />
+      <div className="aspect-[2/1] bg-white/5" />
       <div className="space-y-3 p-5">
         <div className="h-4 w-3/4 rounded bg-white/5" />
         <div className="h-3 w-1/2 rounded bg-white/5" />
         <div className="h-3 w-1/3 rounded bg-white/5" />
       </div>
     </div>
-  );
+  )
 }
 
 export default function EventListingPage() {
-  const { addToast } = useToast();
+  const { addToast } = useToast()
 
-  const [busca, setBusca] = useState('');
-  const [buscaDebounced, setBuscaDebounced] = useState('');
-  const [categoriaAtiva, setCategoriaAtiva] = useState('Todos');
-  const [localFiltro, setLocalFiltro] = useState('');
-  const [dataFiltro, setDataFiltro] = useState('');
+  const [busca, setBusca] = useState('')
+  const [buscaDebounced, setBuscaDebounced] = useState('')
+  const [categoriaAtiva, setCategoriaAtiva] = useState('Todos')
+  const [localFiltro, setLocalFiltro] = useState('')
+  const [dataFiltro, setDataFiltro] = useState('')
 
-  const [eventos, setEventos] = useState<EventData[]>([]);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [carregando, setCarregando] = useState(true);
-  const [carregandoMais, setCarregandoMais] = useState(false);
+  const [eventos, setEventos] = useState<EventData[]>([])
+  const [page, setPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
+  const [carregando, setCarregando] = useState(true)
+  const [carregandoMais, setCarregandoMais] = useState(false)
 
   // Debounce da busca textual para não disparar uma requisição por tecla
   useEffect(() => {
-    const timer = setTimeout(() => setBuscaDebounced(busca), 400);
-    return () => clearTimeout(timer);
-  }, [busca]);
+    const timer = setTimeout(() => setBuscaDebounced(busca), 400)
+    return () => clearTimeout(timer)
+  }, [busca])
 
   const buscarEventos = useCallback(
     async (targetPage: number, append: boolean) => {
       if (append) {
-        setCarregandoMais(true);
+        setCarregandoMais(true)
       } else {
-        setCarregando(true);
+        setCarregando(true)
       }
 
-      let dataInicio: string | undefined;
-      let dataFim: string | undefined;
+      let dataInicio: string | undefined
+      let dataFim: string | undefined
 
       if (dataFiltro) {
-        const hoje = new Date();
-        const fim = new Date(hoje);
-        fim.setDate(fim.getDate() + Number(dataFiltro));
-        dataInicio = toISODate(hoje);
-        dataFim = toISODate(fim);
+        const hoje = new Date()
+        const fim = new Date(hoje)
+        fim.setDate(fim.getDate() + Number(dataFiltro))
+        dataInicio = toISODate(hoje)
+        dataFim = toISODate(fim)
       }
 
       try {
@@ -75,45 +75,44 @@ export default function EventListingPage() {
           local: localFiltro || undefined,
           dataInicio,
           dataFim,
-        });
+        })
 
-        setEventos((prev) => (append ? [...prev, ...data.data] : data.data));
-        setPage(data.page);
-        setTotalPages(data.totalPages);
+        setEventos((prev) => (append ? [...prev, ...data.data] : data.data))
+        setPage(data.page)
+        setTotalPages(data.totalPages)
       } catch {
         addToast({
           type: 'error',
           title: 'Erro ao carregar eventos',
           description: 'Não foi possível buscar os eventos. Tente novamente.',
-        });
+        })
       } finally {
-        setCarregando(false);
-        setCarregandoMais(false);
+        setCarregando(false)
+        setCarregandoMais(false)
       }
     },
-    [buscaDebounced, categoriaAtiva, localFiltro, dataFiltro, addToast]
-  );
+    [buscaDebounced, categoriaAtiva, localFiltro, dataFiltro, addToast],
+  )
 
   // Refaz a busca do zero sempre que algum filtro muda
   useEffect(() => {
-    buscarEventos(1, false);
-  }, [buscarEventos]);
+    buscarEventos(1, false)
+  }, [buscarEventos])
 
   const carregarMais = () => {
-    if (carregandoMais || page >= totalPages) return;
-    buscarEventos(page + 1, true);
-  };
+    if (carregandoMais || page >= totalPages) return
+    buscarEventos(page + 1, true)
+  }
 
   const limparFiltros = () => {
-    setBusca('');
-    setCategoriaAtiva('Todos');
-    setLocalFiltro('');
-    setDataFiltro('');
-  };
+    setBusca('')
+    setCategoriaAtiva('Todos')
+    setLocalFiltro('')
+    setDataFiltro('')
+  }
 
   return (
-    <div className="mx-auto max-w-6xl px-5 pb-16 pt-10 md:pt-14">
-
+    <div className="mx-auto max-w-6xl px-5 pb-16 pt-8 md:pt-14">
       {/* Hero Section + Filtros */}
       <section>
         <h1 className="font-heading text-3xl font-extrabold leading-tight md:text-5xl">
@@ -129,7 +128,6 @@ export default function EventListingPage() {
         {/* Container da Barra de Pesquisa e Filtros */}
         <div className="mt-7 rounded-[20px] border border-nect-border bg-nect-card/70 p-3 shadow-[0_20px_60px_-30px_rgba(0,0,0,.9)] md:p-4">
           <div className="flex flex-col gap-3 md:flex-row">
-
             {/* Input de Busca Textual (resolvida pelo backend via param search) */}
             <div className="flex flex-1 items-center gap-2 rounded-2xl border border-nect-border bg-nect-bg px-4 py-3 transition focus-within:border-nect-violet">
               <Search className="size-[18px] text-nect-gray" strokeWidth={2} />
@@ -138,33 +136,35 @@ export default function EventListingPage() {
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Buscar eventos, artistas, empresas..."
-                className="w-full bg-transparent text-sm text-nect-white outline-none placeholder:text-nect-gray"
+                className="w-full min-w-0 bg-transparent text-sm text-nect-white outline-none placeholder:text-nect-gray"
               />
             </div>
 
-            {/* Filtro de Local */}
-            <select
-              value={localFiltro}
-              onChange={(e) => setLocalFiltro(e.target.value)}
-              className="cursor-pointer rounded-2xl border border-nect-border bg-nect-bg px-4 py-3 text-sm text-nect-white outline-none focus:border-nect-violet"
-            >
-              <option value="">Todos os locais</option>
-              <option value="São Paulo, SP">São Paulo, SP</option>
-              <option value="Rio de Janeiro, RJ">Rio de Janeiro, RJ</option>
-              <option value="Fortaleza, CE">Fortaleza, CE</option>
-            </select>
+            {/* Local e data lado a lado no celular, para o filtro não ocupar a tela inteira */}
+            <div className="grid grid-cols-2 gap-3 md:flex">
+              {/* Filtro de Local */}
+              <select
+                value={localFiltro}
+                onChange={(e) => setLocalFiltro(e.target.value)}
+                className="min-w-0 cursor-pointer rounded-2xl border border-nect-border bg-nect-bg px-3 py-3 text-sm text-nect-white outline-none focus:border-nect-violet md:px-4"
+              >
+                <option value="">Todos os locais</option>
+                <option value="São Paulo, SP">São Paulo, SP</option>
+                <option value="Rio de Janeiro, RJ">Rio de Janeiro, RJ</option>
+                <option value="Fortaleza, CE">Fortaleza, CE</option>
+              </select>
 
-            {/* Filtro de Data */}
-            <select
-              value={dataFiltro}
-              onChange={(e) => setDataFiltro(e.target.value)}
-              className="cursor-pointer rounded-2xl border border-nect-border bg-nect-bg px-4 py-3 text-sm text-nect-white outline-none focus:border-nect-violet"
-            >
-              <option value="">Qualquer data</option>
-              <option value="7">Próximos 7 dias</option>
-              <option value="30">Próximos 30 dias</option>
-            </select>
-
+              {/* Filtro de Data */}
+              <select
+                value={dataFiltro}
+                onChange={(e) => setDataFiltro(e.target.value)}
+                className="min-w-0 cursor-pointer rounded-2xl border border-nect-border bg-nect-bg px-3 py-3 text-sm text-nect-white outline-none focus:border-nect-violet md:px-4"
+              >
+                <option value="">Qualquer data</option>
+                <option value="7">Próximos 7 dias</option>
+                <option value="30">Próximos 30 dias</option>
+              </select>
+            </div>
           </div>
 
           {/* Chips de Categoria */}
@@ -236,7 +236,9 @@ export default function EventListingPage() {
               <Search className="size-[22px]" strokeWidth={1.8} />
             </div>
             <p className="mt-4 font-heading text-lg font-extrabold">Nenhum evento encontrado</p>
-            <p className="mt-1 text-sm text-nect-gray">Tente ajustar a busca ou limpar os filtros.</p>
+            <p className="mt-1 text-sm text-nect-gray">
+              Tente ajustar a busca ou limpar os filtros.
+            </p>
             <button
               onClick={limparFiltros}
               className="mt-5 cursor-pointer rounded-full border border-nect-violet px-5 py-2 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white"
@@ -246,7 +248,6 @@ export default function EventListingPage() {
           </div>
         )}
       </section>
-
     </div>
-  );
+  )
 }

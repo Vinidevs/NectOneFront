@@ -5,22 +5,15 @@ import { usePathname } from 'next/navigation'
 import { LogOut } from 'lucide-react'
 import { BrandMark } from '@/components/ui/BrandMark'
 import { useAuth } from '@/contexts/AuthContext'
+import { iniciais } from '@/lib/formatters'
 import { cn } from '@/lib/utils'
+import { VisitorCard } from './AccountMenu'
 import { isNavItemActive, useNavItems } from './navItems'
 
 export function Sidebar() {
   const pathname = usePathname()
-  const { user, logout } = useAuth()
+  const { user, status, isOrganizer, logout } = useAuth()
   const navItems = useNavItems()
-
-  const initials = user?.name
-    ? user.name
-        .split(' ')
-        .slice(0, 2)
-        .map((parte) => parte[0])
-        .join('')
-        .toUpperCase()
-    : '?'
 
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-nect-border bg-nect-card/80 backdrop-blur-xl md:flex">
@@ -58,25 +51,31 @@ export function Sidebar() {
         })}
       </nav>
 
-      <div className="mx-3 mb-4 flex items-center gap-3 rounded-xl border border-nect-border bg-black/20 p-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-gradient font-heading text-xs font-bold text-nect-white">
-          {initials}
-        </span>
-        <div className="flex-1 overflow-hidden">
-          <p className="truncate text-sm font-medium text-nect-white">
-            {user?.name ?? 'Minha conta'}
-          </p>
-          <p className="truncate text-xs text-nect-gray">{user?.email ?? ''}</p>
+      {status === 'loading' ? (
+        <div className="mx-3 mb-4 h-[62px] animate-pulse rounded-xl border border-nect-border bg-black/20" />
+      ) : !user ? (
+        <VisitorCard />
+      ) : (
+        <div className="mx-3 mb-4 flex items-center gap-3 rounded-xl border border-nect-border bg-black/20 p-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-gradient font-heading text-xs font-bold text-nect-white">
+            {iniciais(user.name)}
+          </span>
+          <div className="flex-1 overflow-hidden">
+            <p className="truncate text-sm font-medium text-nect-white">{user.name}</p>
+            <p className="truncate text-xs text-nect-gray">
+              {isOrganizer ? 'Organizador' : 'Participante'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={logout}
+            title="Sair"
+            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-nect-gray transition-colors duration-200 hover:bg-nect-coral/10 hover:text-nect-coral"
+          >
+            <LogOut className="size-4" />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={logout}
-          title="Sair"
-          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-nect-gray transition-colors duration-200 hover:bg-nect-coral/10 hover:text-nect-coral"
-        >
-          <LogOut className="size-4" />
-        </button>
-      </div>
+      )}
     </aside>
   )
 }

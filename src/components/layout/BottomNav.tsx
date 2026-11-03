@@ -19,15 +19,16 @@ export function BottomNav() {
             key={href}
             href={href}
             className={cn(
-              'relative flex flex-1 cursor-pointer flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium transition-colors duration-200',
+              // Alinhado pelo topo: com 5 itens um rótulo pode quebrar em duas linhas sem desalinhar os ícones.
+              'relative flex min-w-0 flex-1 cursor-pointer flex-col items-center justify-start gap-1 px-1 pb-2 pt-2.5 text-center text-[10.5px] font-medium leading-tight transition-colors duration-200',
               active ? 'text-nect-violet' : 'text-nect-gray'
             )}
           >
             {active && (
               <span className="absolute top-0 h-0.5 w-8 -translate-y-px rounded-full bg-brand-gradient" />
             )}
-            <Icon className={cn('size-5 transition-transform duration-200', active && 'scale-110')} />
-            {shortLabel}
+            <Icon className={cn('size-5 shrink-0 transition-transform duration-200', active && 'scale-110')} />
+            <span className="line-clamp-2">{shortLabel}</span>
           </Link>
         );
       })}

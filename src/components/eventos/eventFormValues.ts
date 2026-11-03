@@ -18,7 +18,8 @@ export function toPayload(form: EventFormValues): EventPayload {
     dataHora,
     endereco: form.endereco.trim() || undefined,
     capacidade: form.capacidade ? Number(form.capacidade) : undefined,
-    imagemCapa: form.imagemCapa.trim() || undefined,
+    // null no PUT remove a capa (o back aceita).
+    imagemCapa: form.imagemCapa.trim() || null,
     gratuito: form.gratuito,
     preco: form.gratuito ? undefined : Number(form.preco),
     tags,

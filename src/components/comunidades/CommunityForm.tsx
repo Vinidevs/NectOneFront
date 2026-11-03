@@ -1,265 +1,214 @@
-'use client';
+'use client'
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Image as ImageIcon, Loader2, AlertCircle } from 'lucide-react';
-import { cn } from '@/lib/cn';
-import { useToast } from '@/components/ui/ToastProvider';
-import { getCapaFallback } from '@/lib/capa';
+import { useState, type FormEvent } from 'react'
+import { UsersRound } from 'lucide-react'
+import type { CommunityFieldIssues, CommunityPayload } from '@/api/communities'
+import { FormCard, FormField, fieldClasses } from '@/components/eventos/FormField'
+import { ImageCropField } from '@/components/ui/ImageCropField'
+import { CAPA_COMUNIDADE, capaBackground } from '@/lib/capa'
+import { iniciais } from '@/lib/formatters'
 
-export interface CommunityFormData {
-  name: string;
-  description: string;
-  coverUrl: string;
+export interface CommunityFormValues {
+  nome: string
+  descricao: string
+  imagem: string
 }
 
-export interface BackendIssue {
-  field?: string;
-  path?: (string | number)[];
-  message: string;
+export const emptyCommunityForm: CommunityFormValues = { nome: '', descricao: '', imagem: '' }
+
+export type CommunityFormErrors = Partial<Record<keyof CommunityFormValues, string>>
+
+const LIMITE_DESCRICAO = 600
+
+function isValidUrl(valor: string) {
+  try {
+    const url = new URL(valor)
+    return url.protocol === 'http:' || url.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+/** Mesmas regras do createComunidadeSchema do backend, para o erro aparecer antes do envio. */
+function validate(form: CommunityFormValues): CommunityFormErrors {
+  const errors: CommunityFormErrors = {}
+  if (form.nome.trim().length < 3) errors.nome = 'O nome deve ter pelo menos 3 caracteres.'
+  if (form.descricao.trim().length < 10) errors.descricao = 'A descrição deve ter pelo menos 10 caracteres.'
+  if (form.descricao.length > LIMITE_DESCRICAO) errors.descricao = `Use no máximo ${LIMITE_DESCRICAO} caracteres.`
+  if (form.imagem.trim() && !isValidUrl(form.imagem.trim())) {
+    errors.imagem = 'Informe um URL válido (ex: https://exemplo.com/capa.jpg).'
+  }
+  return errors
+}
+
+/** Erros por campo do backend (`issues`) para os campos do formulário. */
+export function communityIssuesParaErros(issues: CommunityFieldIssues | undefined): CommunityFormErrors {
+  if (!issues) return {}
+  const erros: CommunityFormErrors = {}
+  for (const campo of ['nome', 'descricao', 'imagem'] as const) {
+    const mensagem = issues[campo]?.[0]
+    if (mensagem) erros[campo] = mensagem
+  }
+  return erros
+}
+
+export function toCommunityPayload(form: CommunityFormValues): CommunityPayload {
+  return {
+    nome: form.nome.trim(),
+    descricao: form.descricao.trim(),
+    // null no PUT remove a capa; o back aceita.
+    imagem: form.imagem.trim() || null,
+  }
+}
+
+export function toCommunityFormValues(c: { nome: string; descricao: string; imagem: string | null }): CommunityFormValues {
+  return { nome: c.nome, descricao: c.descricao, imagem: c.imagem ?? '' }
 }
 
 interface CommunityFormProps {
-  initialData?: Partial<CommunityFormData>;
-  communityId?: string;
-  isEditing?: boolean;
-  onSuccess?: () => void;
+  initialValues?: CommunityFormValues
+  submitLabel: string
+  isSubmitting?: boolean
+  serverErrors?: CommunityFormErrors
+  onSubmit: (values: CommunityFormValues) => void | Promise<void>
+  onCancel: () => void
+  onInvalid?: () => void
 }
 
+/**
+ * Formulário de criar/editar comunidade, no mesmo padrão do EventForm: erro no
+ * próprio campo, erros do back em `issues` no input certo e a capa sempre com o
+ * gradiente de fallback por baixo. A coluna lateral mostra uma prévia ao vivo.
+ */
 export function CommunityForm({
-  initialData,
-  communityId,
-  isEditing = false,
-  onSuccess,
+  initialValues,
+  submitLabel,
+  isSubmitting,
+  serverErrors,
+  onSubmit,
+  onCancel,
+  onInvalid,
 }: CommunityFormProps) {
-  const router = useRouter();
-  const { addToast } = useToast();
+  const [form, setForm] = useState<CommunityFormValues>(initialValues ?? emptyCommunityForm)
+  const [errors, setErrors] = useState<CommunityFormErrors>({})
+  const [enviandoImagem, setEnviandoImagem] = useState(false)
 
-  const [formData, setFormData] = useState<CommunityFormData>({
-    name: initialData?.name || '',
-    description: initialData?.description || '',
-    coverUrl: initialData?.coverUrl || '',
-  });
+  // Erro do backend só sobrevive até o usuário mexer no campo.
+  const errosVisiveis: CommunityFormErrors = { ...serverErrors, ...errors }
 
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(false);
-  const [imgError, setImgError] = useState(false);
+  function handleChange<K extends keyof CommunityFormValues>(campo: K, valor: CommunityFormValues[K]) {
+    setForm((atual) => ({ ...atual, [campo]: valor }))
+    setErrors((atual) => {
+      if (!atual[campo]) return atual
+      const proximo = { ...atual }
+      delete proximo[campo]
+      return proximo
+    })
+  }
 
-  // Mapeia erros do schema local
-  const validate = (): boolean => {
-    const errors: Record<string, string> = {};
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    const encontrados = validate(form)
+    setErrors(encontrados)
 
-    if (!formData.name.trim()) {
-      errors.name = 'O nome da comunidade é obrigatório.';
-    } else if (formData.name.length < 3) {
-      errors.name = 'O nome deve ter pelo menos 3 caracteres.';
+    if (Object.keys(encontrados).length > 0) {
+      onInvalid?.()
+      document.querySelector('[data-campo-com-erro="true"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
     }
 
-    if (!formData.description.trim()) {
-      errors.description = 'A descrição é obrigatória.';
-    }
+    await onSubmit(form)
+  }
 
-    setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFieldErrors({});
-
-    if (!validate()) return;
-
-    setLoading(true);
-
-    try {
-      const token = localStorage.getItem('nectone:token');
-      const url = isEditing
-        ? `${process.env.NEXT_PUBLIC_API_URL || ''}/communities/${communityId}`
-        : `${process.env.NEXT_PUBLIC_API_URL || ''}/communities`;
-
-      const method = isEditing ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData),
-      });
-
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        // Mapeamento dos erros retornados em 'issues' pelo backend (padrão Zod/EventForm)
-        if (data.issues && Array.isArray(data.issues)) {
-          const apiErrors: Record<string, string> = {};
-          data.issues.forEach((issue: BackendIssue) => {
-            const fieldName = issue.field || issue.path?.[0];
-            if (fieldName) {
-              apiErrors[String(fieldName)] = issue.message;
-            }
-          });
-          setFieldErrors(apiErrors);
-        } else if (data.message) {
-          addToast({
-            type: 'error',
-            title: typeof data.message === 'string' ? data.message : 'Erro ao salvar comunidade.',
-          });
-        } else {
-          throw new Error('Erro ao salvar comunidade.');
-        }
-        return;
-      }
-
-      addToast({
-        type: 'success',
-        title: isEditing
-          ? 'Comunidade atualizada com sucesso!'
-          : 'Comunidade criada com sucesso!',
-      });
-
-      if (onSuccess) {
-        onSuccess();
-      } else {
-        router.push(`/comunidades/${data.id || communityId || ''}`);
-      }
-    } catch (err) {
-      console.error(err);
-      addToast({
-        type: 'error',
-        title: 'Ocorreu um erro ao processar o formulário. Tente novamente.',
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Fallback de gradiente para prévia de imagem
-  const fallbackBackground =
-    getCapaFallback?.() || 'linear-gradient(to right, #9333ea, #4f46e5)';
+  const marcaErro = (campo: keyof CommunityFormValues) => ({
+    'data-campo-com-erro': errosVisiveis[campo] ? ('true' as const) : undefined,
+  })
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Prévia da Imagem de Capa */}
-      <div className="space-y-2">
-        <label className="block text-xs font-semibold text-nect-white uppercase tracking-wider">
-          Capa da Comunidade
-        </label>
-        <div className="relative h-44 w-full overflow-hidden rounded-2xl border border-nect-border bg-nect-card">
-          {formData.coverUrl && !imgError ? (
-            <img
-              src={formData.coverUrl}
-              alt="Prévia da Capa"
-              onError={() => setImgError(true)}
-              className="h-full w-full object-cover transition-opacity duration-300"
-            />
-          ) : (
-            <div
-              className="flex h-full w-full flex-col items-center justify-center text-white"
-              style={{ backgroundImage: fallbackBackground }}
-            >
-              <ImageIcon className="size-8 opacity-60 mb-1" />
-              <span className="text-xs font-medium opacity-80">
-                {formData.coverUrl && imgError ? 'URL de imagem inválida (usando gradiente)' : 'Prévia da Capa (Gradiente Padrão)'}
+    <form onSubmit={handleSubmit} noValidate className="grid gap-6 lg:grid-cols-3">
+      <div className="space-y-5 lg:col-span-2">
+        <FormField label="Capa (opcional)" htmlFor="imagem" error={errosVisiveis.imagem} {...marcaErro('imagem')}>
+          <ImageCropField
+            id="imagem"
+            value={form.imagem}
+            onChange={(url) => handleChange('imagem', url)}
+            aspect={CAPA_COMUNIDADE.proporcao}
+            aspectClass={CAPA_COMUNIDADE.classe}
+            outputWidth={CAPA_COMUNIDADE.larguraSaida}
+            hasError={!!errosVisiveis.imagem}
+            onUploadingChange={setEnviandoImagem}
+          />
+        </FormField>
+
+        <FormField label="Nome da comunidade" htmlFor="nome" error={errosVisiveis.nome} {...marcaErro('nome')}>
+          <input
+            id="nome"
+            value={form.nome}
+            maxLength={80}
+            onChange={(e) => handleChange('nome', e.target.value)}
+            placeholder="Ex: Devs de Sobral"
+            className={fieldClasses(!!errosVisiveis.nome)}
+          />
+        </FormField>
+
+        <FormField
+          label="Descrição"
+          htmlFor="descricao"
+          error={errosVisiveis.descricao}
+          hint={
+            <span className={form.descricao.length > LIMITE_DESCRICAO ? 'text-xs text-nect-coral' : 'text-xs text-nect-gray'}>
+              {form.descricao.length}/{LIMITE_DESCRICAO}
+            </span>
+          }
+          {...marcaErro('descricao')}
+        >
+          <textarea
+            id="descricao"
+            rows={6}
+            value={form.descricao}
+            onChange={(e) => handleChange('descricao', e.target.value)}
+            placeholder="Conte quem participa, sobre o que são os encontros e por que vale a pena seguir."
+            className={fieldClasses(!!errosVisiveis.descricao, 'resize-y leading-relaxed')}
+          />
+        </FormField>
+      </div>
+
+      <aside className="h-fit space-y-5 lg:sticky lg:top-24">
+        <FormCard title="Prévia">
+          <div className="overflow-hidden rounded-2xl border border-nect-border bg-nect-bg">
+            <div className={`${CAPA_COMUNIDADE.classe} bg-cover bg-center`} style={{ backgroundImage: capaBackground(form.imagem) }} />
+            <div className="-mt-6 px-4 pb-4">
+              <span className="grid size-11 place-items-center rounded-xl border-4 border-nect-bg bg-brand-gradient font-heading text-sm font-bold text-nect-white">
+                {form.nome.trim() ? iniciais(form.nome) : <UsersRound className="size-4" />}
               </span>
+              <p className="mt-2 line-clamp-2 font-heading text-sm font-bold text-nect-white">
+                {form.nome.trim() || 'Nome da comunidade'}
+              </p>
+              <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-nect-gray">
+                {form.descricao.trim() || 'A descrição aparece aqui.'}
+              </p>
             </div>
-          )}
+          </div>
+        </FormCard>
+
+        <div className="flex flex-col gap-2.5">
+          <button
+            type="submit"
+            disabled={isSubmitting || enviandoImagem}
+            className="w-full cursor-pointer rounded-full bg-nect-violet py-3 text-sm font-semibold text-nect-white shadow-[0_8px_24px_-6px_rgba(108,77,246,.8)] transition-colors duration-200 hover:bg-nect-violet/90 disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            {isSubmitting ? 'Salvando...' : enviandoImagem ? 'Enviando imagem...' : submitLabel}
+          </button>
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={isSubmitting}
+            className="w-full cursor-pointer rounded-full border border-nect-border py-3 text-sm font-semibold text-nect-gray transition-colors duration-200 hover:text-nect-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Cancelar
+          </button>
         </div>
-      </div>
-
-      {/* URL da Imagem de Capa */}
-      <div className="space-y-1">
-        <label htmlFor="coverUrl" className="block text-xs font-semibold text-nect-white">
-          URL da Imagem de Capa
-        </label>
-        <input
-          id="coverUrl"
-          type="url"
-          placeholder="https://exemplo.com/imagem.jpg"
-          value={formData.coverUrl}
-          onChange={(e) => {
-            setFormData({ ...formData, coverUrl: e.target.value });
-            setImgError(false);
-          }}
-          className={cn(
-            'w-full rounded-xl border bg-nect-card px-4 py-2.5 text-sm text-nect-white placeholder-nect-gray transition-colors focus:outline-none focus:ring-2 focus:ring-nect-violet/50',
-            fieldErrors.coverUrl ? 'border-rose-500' : 'border-nect-border'
-          )}
-        />
-        {fieldErrors.coverUrl && (
-          <p className="flex items-center gap-1 text-xs text-rose-400 mt-1">
-            <AlertCircle className="size-3" /> {fieldErrors.coverUrl}
-          </p>
-        )}
-      </div>
-
-      {/* Nome da Comunidade */}
-      <div className="space-y-1">
-        <label htmlFor="name" className="block text-xs font-semibold text-nect-white">
-          Nome da Comunidade *
-        </label>
-        <input
-          id="name"
-          type="text"
-          placeholder="Ex: Engenharia de Software UFC"
-          value={formData.name}
-          onChange={(e) => {
-            setFormData({ ...formData, name: e.target.value });
-            if (fieldErrors.name) setFieldErrors({ ...fieldErrors, name: '' });
-          }}
-          className={cn(
-            'w-full rounded-xl border bg-nect-card px-4 py-2.5 text-sm text-nect-white placeholder-nect-gray transition-colors focus:outline-none focus:ring-2 focus:ring-nect-violet/50',
-            fieldErrors.name ? 'border-rose-500' : 'border-nect-border'
-          )}
-        />
-        {fieldErrors.name && (
-          <p className="flex items-center gap-1 text-xs text-rose-400 mt-1">
-            <AlertCircle className="size-3" /> {fieldErrors.name}
-          </p>
-        )}
-      </div>
-
-      {/* Descrição */}
-      <div className="space-y-1">
-        <label htmlFor="description" className="block text-xs font-semibold text-nect-white">
-          Descrição *
-        </label>
-        <textarea
-          id="description"
-          rows={4}
-          placeholder="Descreva o propósito da comunidade..."
-          value={formData.description}
-          onChange={(e) => {
-            setFormData({ ...formData, description: e.target.value });
-            if (fieldErrors.description) setFieldErrors({ ...fieldErrors, description: '' });
-          }}
-          className={cn(
-            'w-full rounded-xl border bg-nect-card px-4 py-2.5 text-sm text-nect-white placeholder-nect-gray transition-colors focus:outline-none focus:ring-2 focus:ring-nect-violet/50',
-            fieldErrors.description ? 'border-rose-500' : 'border-nect-border'
-          )}
-        />
-        {fieldErrors.description && (
-          <p className="flex items-center gap-1 text-xs text-rose-400 mt-1">
-            <AlertCircle className="size-3" /> {fieldErrors.description}
-          </p>
-        )}
-      </div>
-
-      {/* Botão de Envio */}
-      <button
-        type="submit"
-        disabled={loading}
-        className="w-full inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-gradient px-4 py-3 text-sm font-semibold text-nect-white shadow-md transition-all hover:brightness-110 disabled:opacity-50"
-      >
-        {loading ? (
-          <Loader2 className="size-4 animate-spin" />
-        ) : isEditing ? (
-          'Salvar Alterações'
-        ) : (
-          'Criar Comunidade'
-        )}
-      </button>
+      </aside>
     </form>
-  );
+  )
 }

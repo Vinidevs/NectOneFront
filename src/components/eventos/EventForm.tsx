@@ -1,9 +1,13 @@
 'use client'
 
-import { useRef, useState, useEffect, type FormEvent } from 'react'
-import { ImagePlus } from 'lucide-react'
+import { useState, useEffect, type FormEvent } from 'react'
+import Link from 'next/link'
+import { Plus } from 'lucide-react'
 import type { EventFieldIssues, EventStatus } from '@/api/events'
 import { listMyCommunities, type CommunityData } from '@/api/communities'
+import { ImageCropField } from '@/components/ui/ImageCropField'
+import { CAPA_EVENTO } from '@/lib/capa'
+import { routes } from '@/lib/routes'
 import { FormCard, FormField, fieldClasses } from './FormField'
 
 export const CATEGORIAS = ['Shows', 'Esportes', 'Cultura', 'Tecnologia', 'Gastronomia'] as const
@@ -165,14 +169,19 @@ export function EventForm({
 }: EventFormProps) {
   const [form, setForm] = useState<EventFormValues>(initialValues ?? emptyEventForm)
   const [errors, setErrors] = useState<Errors>({})
-  const imagemInputRef = useRef<HTMLInputElement>(null)
+  const [enviandoImagem, setEnviandoImagem] = useState(false)
 
-  // Busca as comunidades do organizador para o select
-  const [comunidades, setComunidades] = useState<CommunityData[]>([])
+  // Comunidades do organizador para o vínculo opcional. Se a busca falhar, o
+  // formulário segue funcionando, só sem a opção de vincular.
+  const [comunidades, setComunidades] = useState<CommunityData[] | null>(null)
   useEffect(() => {
-    listMyCommunities()
-      .then(({ data }) => setComunidades(data.data))
-      .catch(() => {})
+    let active = true
+    listMyCommunities({ pageSize: 100 })
+      .then(({ data }) => active && setComunidades(data.data))
+      .catch(() => active && setComunidades([]))
+    return () => {
+      active = false
+    }
   }, [])
 
   // Erro do backend só sobrevive até o usuário mexer no campo.
@@ -214,38 +223,20 @@ export function EventForm({
       {/* Coluna principal */}
       <div className="space-y-5 md:col-span-2">
         <FormField
-          label="Imagem de capa"
+          label="Capa do evento (opcional)"
           htmlFor="imagemCapa"
           error={errosVisiveis.imagemCapa}
           {...marcaErro('imagemCapa')}
         >
-          <button
-            type="button"
-            onClick={() => imagemInputRef.current?.focus()}
-            aria-label="Definir imagem de capa"
-            className="group relative block h-40 w-full cursor-pointer overflow-hidden rounded-[20px] border border-dashed border-nect-border bg-cover bg-center"
-            style={{
-              backgroundImage: [
-                form.imagemCapa.trim() && `url(${form.imagemCapa.trim()})`,
-                'linear-gradient(135deg, var(--color-nect-violet) 0%, var(--color-nect-lilac) 40%, var(--color-nect-coral) 100%)',
-              ]
-                .filter(Boolean)
-                .join(', '),
-            }}
-          >
-            <span className="absolute inset-0 flex items-center justify-center gap-2 bg-nect-bg/40 text-sm font-semibold text-nect-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-              <ImagePlus className="size-4" />
-              Alterar imagem
-            </span>
-          </button>
-
-          <input
-            ref={imagemInputRef}
+          <ImageCropField
             id="imagemCapa"
             value={form.imagemCapa}
-            onChange={(e) => handleChange('imagemCapa', e.target.value)}
-            placeholder="Cole o URL da imagem de capa"
-            className={fieldClasses(!!errosVisiveis.imagemCapa, 'mt-2')}
+            onChange={(url) => handleChange('imagemCapa', url)}
+            aspect={CAPA_EVENTO.proporcao}
+            aspectClass={CAPA_EVENTO.classe}
+            outputWidth={CAPA_EVENTO.larguraSaida}
+            hasError={!!errosVisiveis.imagemCapa}
+            onUploadingChange={setEnviandoImagem}
           />
         </FormField>
 
@@ -371,28 +362,6 @@ export function EventForm({
             className={fieldClasses(!!errosVisiveis.tags)}
           />
         </FormField>
-
-        {/* 👇 NOVO CAMPO: Comunidade */}
-        <FormField
-          label="Comunidade"
-          htmlFor="comunidadeId"
-          error={errosVisiveis.comunidadeId}
-          {...marcaErro('comunidadeId')}
-        >
-          <select
-            id="comunidadeId"
-            value={form.comunidadeId}
-            onChange={(e) => handleChange('comunidadeId', e.target.value)}
-            className={fieldClasses(!!errosVisiveis.comunidadeId, 'cursor-pointer')}
-          >
-            <option value="">Nenhuma</option>
-            {comunidades.map((comunidade) => (
-              <option key={comunidade.id} value={comunidade.id}>
-                {comunidade.nome}
-              </option>
-            ))}
-          </select>
-        </FormField>
       </div>
 
       {/* Coluna lateral */}
@@ -449,6 +418,46 @@ export function EventForm({
           </FormField>
         </FormCard>
 
+        <FormCard title="Comunidade">
+          {comunidades === null ? (
+            <div className="h-11 animate-pulse rounded-xl bg-white/5" />
+          ) : comunidades.length === 0 && !form.comunidadeId ? (
+            <div className="space-y-3">
+              <p className="text-xs leading-relaxed text-nect-gray">
+                Vincule o evento a uma comunidade para que os seguidores dela o encontrem.
+              </p>
+              <Link
+                href={routes.comunidades.criar}
+                className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-nect-lilac underline decoration-nect-lilac/40 underline-offset-4 transition-colors duration-200 hover:decoration-nect-lilac"
+              >
+                <Plus className="size-3.5" />
+                Criar uma comunidade
+              </Link>
+            </div>
+          ) : (
+            <FormField
+              label="Vincular a"
+              htmlFor="comunidadeId"
+              error={errosVisiveis.comunidadeId}
+              {...marcaErro('comunidadeId')}
+            >
+              <select
+                id="comunidadeId"
+                value={form.comunidadeId}
+                onChange={(e) => handleChange('comunidadeId', e.target.value)}
+                className={fieldClasses(!!errosVisiveis.comunidadeId, 'cursor-pointer')}
+              >
+                <option value="">Nenhuma</option>
+                {comunidades.map((comunidade) => (
+                  <option key={comunidade.id} value={comunidade.id}>
+                    {comunidade.nome}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+          )}
+        </FormCard>
+
         <FormCard title="Publicação">
           {(
             [
@@ -473,10 +482,10 @@ export function EventForm({
         <div className="flex flex-col gap-2.5">
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || enviandoImagem}
             className="w-full cursor-pointer rounded-full bg-nect-violet py-3 text-sm font-semibold text-nect-white shadow-[0_8px_24px_-6px_rgba(108,77,246,.8)] transition-colors duration-200 hover:bg-nect-violet/90 disabled:cursor-not-allowed disabled:opacity-70"
           >
-            {isSubmitting ? 'Salvando...' : submitLabel}
+            {isSubmitting ? 'Salvando...' : enviandoImagem ? 'Enviando imagem...' : submitLabel}
           </button>
           <button
             type="button"
