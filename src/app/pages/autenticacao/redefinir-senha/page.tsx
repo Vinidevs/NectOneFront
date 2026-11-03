@@ -52,9 +52,11 @@ function ResetPasswordContent() {
       })
       router.push(routes.autenticacao.login)
     } catch (err) {
-      const message = axios.isAxiosError(err)
-        ? (err.response?.data?.message as string | undefined)
-        : undefined
+      const message =
+        axios.isAxiosError<{ message?: unknown }>(err) &&
+        typeof err.response?.data?.message === 'string'
+          ? err.response.data.message
+          : undefined
 
       addToast({
         type: 'error',

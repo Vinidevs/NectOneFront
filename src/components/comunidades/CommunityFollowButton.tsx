@@ -88,17 +88,17 @@ export function CommunityFollowButton({
       onFollowChange?.(nextState);
 
       // Toast de Sucesso
-      addToast?.({
+      addToast({
         type: 'success',
-        message: nextState ? 'Você agora está seguindo esta comunidade!' : 'Você deixou de seguir a comunidade.',
+        title: nextState ? 'Você agora está seguindo esta comunidade!' : 'Você deixou de seguir a comunidade.',
       });
     } catch (error) {
       console.error('Erro ao atualizar status de seguir:', error);
       
       // Toast de Erro
-      addToast?.({
+      addToast({
         type: 'error',
-        message: 'Não foi possível atualizar o status. Tente novamente.',
+        title: 'Não foi possível atualizar o status. Tente novamente.',
       });
     } finally {
       setLoading(false);

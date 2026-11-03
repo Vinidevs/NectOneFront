@@ -69,9 +69,15 @@ export function listParticipants(eventId: string, params: { page?: number; pageS
  */
 export type RegistrationFailure = 'duplicada' | 'esgotada' | 'outro'
 
+interface RegistrationErrorResponse {
+  message?: unknown
+}
+
 export function registrationFailure(error: unknown): RegistrationFailure {
-  if (!axios.isAxiosError(error) || error.response?.status !== 409) return 'outro'
-  const message = String(error.response.data?.message ?? '').toLowerCase()
+  if (!axios.isAxiosError<RegistrationErrorResponse>(error) || error.response?.status !== 409) {
+    return 'outro'
+  }
+  const message = String(error.response?.data?.message ?? '').toLowerCase()
   if (message.includes('inscrit')) return 'duplicada'
   if (message.includes('vaga') || message.includes('lotad')) return 'esgotada'
   return 'outro'
@@ -83,7 +89,7 @@ export function getRegistrationErrorMessage(error: unknown): string {
   if (motivo === 'duplicada') return 'Você já está inscrito neste evento.'
   if (motivo === 'esgotada') return 'As vagas para este evento esgotaram.'
 
-  if (axios.isAxiosError(error)) {
+  if (axios.isAxiosError<RegistrationErrorResponse>(error)) {
     if (!error.response) return 'Sem conexão com o servidor. Tente novamente.'
     if (error.response.status === 404) return 'Evento ou inscrição não encontrados.'
     const message = error.response.data?.message

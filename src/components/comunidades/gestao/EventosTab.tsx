@@ -35,9 +35,9 @@ export function EventosTab({ communityId }: EventosTabProps) {
         setEvents(Array.isArray(data) ? data : data.events || []);
       } catch (err) {
         console.error(err);
-        addToast?.({
+        addToast({
           type: 'error',
-          message: 'Não foi possível carregar os eventos da comunidade.',
+          title: 'Não foi possível carregar os eventos da comunidade.',
         });
       } finally {
         setLoading(false);

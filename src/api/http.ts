@@ -1,4 +1,7 @@
-import axios from 'axios'
+import axios, {
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios'
 
 import { env } from '../lib/env'
 
@@ -7,7 +10,7 @@ export const http = axios.create({
   withCredentials: true,
 })
 
-http.interceptors.request.use((config) => {
+http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (typeof window !== 'undefined') {
     const token = window.localStorage.getItem('nectone:token')
     if (token) {
@@ -18,8 +21,8 @@ http.interceptors.request.use((config) => {
 })
 
 http.interceptors.response.use(
-  (response) => response,
-  (error) => {
+  (response: AxiosResponse) => response,
+  (error: unknown) => {
     // Token expirado/inválido: avisa o AuthContext pra deslogar em qualquer lugar do app.
     // Ignoramos o 401 do próprio /auth/login (credenciais erradas) para não
     // derrubar o usuário que só errou a senha.

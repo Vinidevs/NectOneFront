@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Image as ImageIcon, Loader2, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/components/ui/ToastProvider';
-import { capaBackground } from '@/lib/capa';
+import { getCapaFallback } from '@/lib/capa';
 
 export interface CommunityFormData {
   name: string;
@@ -102,16 +102,19 @@ export function CommunityForm({
           });
           setFieldErrors(apiErrors);
         } else if (data.message) {
-          addToast?.({ type: 'error', message: data.message });
+          addToast({
+            type: 'error',
+            title: typeof data.message === 'string' ? data.message : 'Erro ao salvar comunidade.',
+          });
         } else {
           throw new Error('Erro ao salvar comunidade.');
         }
         return;
       }
 
-      addToast?.({
+      addToast({
         type: 'success',
-        message: isEditing
+        title: isEditing
           ? 'Comunidade atualizada com sucesso!'
           : 'Comunidade criada com sucesso!',
       });
@@ -123,9 +126,9 @@ export function CommunityForm({
       }
     } catch (err) {
       console.error(err);
-      addToast?.({
+      addToast({
         type: 'error',
-        message: 'Ocorreu um erro ao processar o formulário. Tente novamente.',
+        title: 'Ocorreu um erro ao processar o formulário. Tente novamente.',
       });
     } finally {
       setLoading(false);
@@ -134,7 +137,7 @@ export function CommunityForm({
 
   // Fallback de gradiente para prévia de imagem
   const fallbackBackground =
-    capaBackground?.() || 'linear-gradient(to right, #9333ea, #4f46e5)';
+    getCapaFallback?.() || 'linear-gradient(to right, #9333ea, #4f46e5)';
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">

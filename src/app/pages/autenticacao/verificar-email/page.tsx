@@ -29,9 +29,11 @@ function VerifyEmailContent() {
         description: `Reenviamos o link de redefinição para ${email}.`,
       })
     } catch (error) {
-      const message = axios.isAxiosError(error)
-        ? (error.response?.data?.message as string | undefined)
-        : undefined
+      const message =
+        axios.isAxiosError<{ message?: unknown }>(error) &&
+        typeof error.response?.data?.message === 'string'
+          ? error.response.data.message
+          : undefined
 
       addToast({
         type: 'error',

@@ -1,5 +1,5 @@
-import type { LucideIcon } from 'lucide-react'
 import { Mail, CheckCircle2, AlertTriangle } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
 type StatusIconVariant = 'pending' | 'success' | 'error'

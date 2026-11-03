@@ -36,7 +36,7 @@ export default function GestaoComunidadePage() {
   const isEditing = searchParams.get('editar') === '1';
 
   const setQueryParams = (aba: string, editar?: boolean) => {
-    const current = new URLSearchParams(Array.from(searchParams.entries()));
+    const current = new URLSearchParams(searchParams?.toString() || '');
     current.set('aba', aba);
     if (editar) {
       current.set('editar', '1');
@@ -63,9 +63,9 @@ export default function GestaoComunidadePage() {
         setCommunity(data);
       } catch (err) {
         console.error(err);
-        addToast?.({
+        addToast({
           type: 'error',
-          message: 'Não foi possível carregar os detalhes da comunidade.',
+          title: 'Não foi possível carregar os detalhes da comunidade.',
         });
       } finally {
         setLoading(false);
@@ -90,17 +90,17 @@ export default function GestaoComunidadePage() {
 
       if (!res.ok) throw new Error('Falha ao excluir comunidade.');
 
-      addToast?.({
+      addToast({
         type: 'success',
-        message: 'Comunidade excluída com sucesso.',
+        title: 'Comunidade excluída com sucesso.',
       });
 
       router.push('/minhas-comunidades');
     } catch (err) {
       console.error(err);
-      addToast?.({
+      addToast({
         type: 'error',
-        message: 'Ocorreu um erro ao excluir a comunidade.',
+        title: 'Ocorreu um erro ao excluir a comunidade.',
       });
     } finally {
       setIsDeleting(false);
@@ -237,12 +237,12 @@ export default function GestaoComunidadePage() {
         {/* Modal de Exclusão */}
         <ConfirmModal
           isOpen={isDeleteModalOpen}
-          onClose={() => setIsDeleteModalOpen(false)}
+          onCancel={() => setIsDeleteModalOpen(false)}
           onConfirm={handleDeleteCommunity}
           isLoading={isDeleting}
           title="Excluir Comunidade"
           description={`Tem certeza que deseja excluir a comunidade "${community?.name}"? Esta ação não pode ser desfeita.`}
-          confirmText="Sim, excluir"
+          confirmLabel="Sim, excluir"
           variant="danger"
         />
       </main>

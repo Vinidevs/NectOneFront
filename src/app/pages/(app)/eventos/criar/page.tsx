@@ -43,15 +43,21 @@ function CriarEvento() {
 
       router.push(routes.gestaoEvento(data.id))
     } catch (error) {
-      const resposta = axios.isAxiosError(error) ? error.response?.data : undefined
-      const issues = resposta?.issues as EventFieldIssues | undefined
+      const resposta = axios.isAxiosError<{
+        issues?: EventFieldIssues
+        message?: unknown
+      }>(error)
+        ? error.response?.data
+        : undefined
+      const issues = resposta?.issues
 
       setServerErrors(issuesParaErros(issues))
       addToast({
         type: 'error',
         title: 'Não foi possível criar o evento',
         description:
-          (resposta?.message as string | undefined) ?? 'Verifique os dados e tente novamente.',
+          (typeof resposta?.message === 'string' ? resposta.message : undefined) ??
+          'Verifique os dados e tente novamente.',
       })
       setIsSubmitting(false)
     }

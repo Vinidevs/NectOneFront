@@ -6,7 +6,6 @@ import { Plus, Users, Calendar, Loader2, ArrowRight } from 'lucide-react';
 import { OrganizerRoute } from '@/components/auth/OrganizerRoute';
 import { useToast } from '@/components/ui/ToastProvider';
 import { getCapaFallback } from '@/lib/capa';
-import { cn } from '@/lib/cn';
 
 interface CommunityMine {
   id: string;
@@ -39,9 +38,9 @@ export default function MinhasComunidadesPage() {
         setCommunities(Array.isArray(data) ? data : data.communities || []);
       } catch (err) {
         console.error(err);
-        addToast?.({
+        addToast({
           type: 'error',
-          message: 'Não foi possível carregar suas comunidades.',
+          title: 'Não foi possível carregar suas comunidades.',
         });
       } finally {
         setLoading(false);
@@ -94,7 +93,9 @@ export default function MinhasComunidadesPage() {
           ) : (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {communities.map((item) => {
-                const gradientClass = getCapaFallback?.(item.id || item.name) || 'bg-gradient-to-r from-purple-600 to-indigo-600';
+                const coverBackground =
+                  getCapaFallback?.(item.id || item.name) ||
+                  'linear-gradient(to right, #9333ea, #4f46e5)';
 
                 return (
                   <div
@@ -111,7 +112,10 @@ export default function MinhasComunidadesPage() {
                           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                       ) : (
-                        <div className={cn('flex h-full w-full items-center justify-center text-white', gradientClass)}>
+                        <div
+                          className="flex h-full w-full items-center justify-center text-white"
+                          style={{ backgroundImage: coverBackground }}
+                        >
                           <Users className="size-8 opacity-50" />
                         </div>
                       )}

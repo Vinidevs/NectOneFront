@@ -1,4 +1,5 @@
-import { CalendarCheck, Compass, Ticket, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, Compass, Ticket } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { routes } from '@/lib/routes'
 

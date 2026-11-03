@@ -35,9 +35,9 @@ export function EditarComunidadeTab({ communityId, onUpdated }: EditarComunidade
         });
       } catch (err) {
         console.error(err);
-        addToast?.({
+        addToast({
           type: 'error',
-          message: 'Não foi possível carregar os dados para edição.',
+          title: 'Não foi possível carregar os dados para edição.',
         });
       } finally {
         setLoading(false);

@@ -34,9 +34,9 @@ export function SeguidoresTab({ communityId }: SeguidoresTabProps) {
         setFollowers(Array.isArray(data) ? data : data.followers || []);
       } catch (err) {
         console.error(err);
-        addToast?.({
+        addToast({
           type: 'error',
-          message: 'Não foi possível carregar a lista de seguidores.',
+          title: 'Não foi possível carregar a lista de seguidores.',
         });
       } finally {
         setLoading(false);
