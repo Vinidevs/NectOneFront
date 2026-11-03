@@ -1,0 +1,244 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useParams } from 'next/navigation'
+import Link from 'next/link'
+import axios from 'axios'
+import { ArrowLeft, Calendar, Eye, MapPin, Pencil, Ticket, Users } from 'lucide-react'
+import { formatarPreco } from '@/lib/formatters'
+import { capaBackground } from '@/lib/capa'
+import { getEventById, type EventDetailData } from '@/api/events'
+import { useAuth } from '@/contexts/AuthContext'
+import { EventStateMessage } from '@/components/eventos/EventStateMessage'
+import { EventRegistrationButton } from '@/components/eventos/EventRegistrationButton'
+import { routes } from '@/lib/routes'
+
+type RequestState = 'loading' | 'success' | 'not-found' | 'error'
+
+function DetalheSkeleton() {
+  return (
+    <div className="mx-auto max-w-3xl animate-pulse px-5 pb-16 pt-10 md:pt-14">
+      <div className="h-64 w-full rounded-2xl bg-white/5" />
+      <div className="mt-6 h-6 w-24 rounded-full bg-white/5" />
+      <div className="mt-3 h-9 w-2/3 rounded bg-white/5" />
+      <div className="mt-6 space-y-3">
+        <div className="h-4 w-1/2 rounded bg-white/5" />
+        <div className="h-4 w-1/3 rounded bg-white/5" />
+        <div className="h-4 w-1/4 rounded bg-white/5" />
+      </div>
+    </div>
+  )
+}
+
+export default function EventoDetalhePage() {
+  const params = useParams<{ id: string }>()
+  const { user, status: authStatus } = useAuth()
+
+  const [event, setEvent] = useState<EventDetailData | null>(null)
+  const [status, setStatus] = useState<RequestState>('loading')
+
+  // A resposta muda conforme quem está logado (isRegistered), então espera a
+  // sessão resolver antes de buscar: buscar antes e de novo depois contaria duas
+  // visualizações. Trocar de conta busca outra vez.
+  const viewerId = authStatus === 'loading' ? undefined : (user?.id ?? null)
+
+  useEffect(() => {
+    if (viewerId === undefined) return
+    let active = true
+
+    async function loadEvent() {
+      setStatus('loading')
+
+      try {
+        const { data } = await getEventById(params.id)
+        if (active) {
+          setEvent(data)
+          setStatus('success')
+        }
+      } catch (error) {
+        if (!active) return
+
+        if (axios.isAxiosError(error) && error.response?.status === 404) {
+          setStatus('not-found')
+        } else {
+          setStatus('error')
+        }
+      }
+    }
+
+    loadEvent()
+
+    return () => {
+      active = false
+    }
+  }, [params.id, viewerId])
+
+  if (status === 'loading') {
+    return <DetalheSkeleton />
+  }
+
+  if (status === 'not-found') {
+    return (
+      <EventStateMessage
+        title="Evento não encontrado"
+        description="O evento que você está procurando não existe ou foi removido."
+      >
+        <Link
+          href={routes.eventos.lista}
+          className="mt-4 cursor-pointer rounded-full border border-nect-violet px-5 py-2 text-sm font-semibold text-nect-lilac transition-colors duration-200 hover:bg-nect-violet hover:text-nect-white"
+        >
+          Ver todos os eventos
+        </Link>
+      </EventStateMessage>
+    )
+  }
+
+  if (status === 'error' || !event) {
+    return (
+      <EventStateMessage
+        title="Não foi possível carregar o evento"
+        description="Tente novamente em instantes."
+      />
+    )
+  }
+
+  const dataObj = new Date(event.dataHora)
+  const dataFormatada = new Intl.DateTimeFormat('pt-BR', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+  }).format(dataObj)
+
+  const ehOrganizadorDono = user?.id === event.organizadorId
+
+  return (
+    <div className="mx-auto max-w-3xl px-5 pb-16 pt-10 md:pt-14">
+      <Link
+        href={routes.eventos.lista}
+        className="inline-flex cursor-pointer items-center gap-2 text-sm text-nect-gray transition-colors duration-200 hover:text-nect-white"
+      >
+        <ArrowLeft className="size-4" />
+        Voltar para eventos
+      </Link>
+
+      <article className="mt-5 overflow-hidden rounded-2xl border border-nect-border bg-nect-card shadow-[0_18px_40px_-28px_rgba(0,0,0,1)]">
+        <div
+          className="h-56 w-full bg-cover bg-center md:h-72"
+          style={{
+            backgroundImage: capaBackground(event.imagemCapa),
+          }}
+        />
+
+        <div className="flex flex-col gap-6 p-5 md:p-8">
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="w-fit rounded-full border border-nect-violet/20 bg-nect-violet/10 px-3 py-1 text-xs font-medium text-nect-lilac">
+                {event.categoria}
+              </span>
+
+              {event.status === 'draft' && (
+                <span className="w-fit rounded-full border border-nect-coral/30 bg-nect-coral/10 px-3 py-1 text-xs font-medium text-nect-coral">
+                  Rascunho
+                </span>
+              )}
+
+              {ehOrganizadorDono && (
+                <Link
+                  href={routes.gestaoEvento(event.id)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 text-xs font-semibold text-nect-white transition-colors duration-200 hover:bg-white/10"
+                >
+                  <Pencil className="size-3.5" />
+                  Gerenciar evento
+                </Link>
+              )}
+            </div>
+
+            <h1 className="font-heading text-3xl font-extrabold leading-tight text-nect-white md:text-4xl">
+              {event.titulo}
+            </h1>
+          </div>
+
+          <div className="grid gap-3 text-sm text-nect-white sm:grid-cols-2">
+            <div className="flex items-center gap-2">
+              <Calendar className="size-4 shrink-0 text-nect-violet" />
+              <span>{dataFormatada}</span>
+            </div>
+            <div className="flex items-start gap-2">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-nect-violet" />
+              <span>
+                {event.local}
+                {event.endereco && (
+                  <span className="block text-xs text-nect-gray">{event.endereco}</span>
+                )}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Ticket className="size-4 shrink-0 text-nect-violet" />
+              <span className={event.gratuito ? 'font-semibold text-nect-coral' : undefined}>
+                {event.gratuito || event.preco === null ? 'Gratuito' : formatarPreco(event.preco)}
+              </span>
+            </div>
+            {event.capacidade !== null && (
+              <div className="flex items-center gap-2">
+                <Users className="size-4 shrink-0 text-nect-violet" />
+                <span>
+                  {event.vagasRestantes === 0
+                    ? `Esgotado · ${event.capacidade} vagas`
+                    : `${event.vagasRestantes} de ${event.capacidade} vagas restantes`}
+                </span>
+              </div>
+            )}
+            <div className="flex items-center gap-2">
+              <Eye className="size-4 shrink-0 text-nect-violet" />
+              <span>
+                {event.contadorVisualizacoes} visualizaç
+                {event.contadorVisualizacoes === 1 ? 'ão' : 'ões'}
+              </span>
+            </div>
+          </div>
+
+          <EventRegistrationButton
+            event={event}
+            onChange={(resumo) => setEvent((atual) => (atual ? { ...atual, ...resumo } : atual))}
+          />
+
+          <div>
+            <h2 className="font-heading text-sm font-extrabold uppercase tracking-wide text-nect-gray">
+              Sobre o evento
+            </h2>
+            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-nect-white/90">
+              {event.descricao}
+            </p>
+
+            {event.tags.length > 0 && (
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {event.tags.map((tag) => (
+                  <li
+                    key={tag}
+                    className="rounded-full border border-nect-border px-3 py-1 text-xs text-nect-gray"
+                  >
+                    #{tag}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 border-t border-nect-border pt-5">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-gradient font-heading text-xs font-bold text-nect-white">
+              {event.organizador.name
+                .split(' ')
+                .slice(0, 2)
+                .map((parte) => parte[0])
+                .join('')
+                .toUpperCase()}
+            </span>
+            <div>
+              <p className="text-xs text-nect-gray">Organizado por</p>
+              <p className="text-sm font-medium text-nect-white">{event.organizador.name}</p>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  )
+}

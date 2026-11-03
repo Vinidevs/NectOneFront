@@ -1,0 +1,133 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@import '@fontsource/manrope/600.css';
+@import '@fontsource/manrope/700.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+
+:root {
+  color-scheme: dark;
+}
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+
+  --color-nect-violet: #6c4df6;
+  --color-nect-coral: #ff7a3d;
+  --color-nect-lilac: #b8a8ff;
+  --color-nect-gray: #77747f;
+  --color-nect-bg: #111014;
+  --color-nect-white: #fafafc;
+  --color-nect-card: #18171d;
+  --color-nect-border: #26252c;
+}
+
+@utility bg-brand-gradient {
+  background-image: linear-gradient(135deg, var(--color-nect-violet), var(--color-nect-coral));
+}
+
+@utility text-brand-gradient {
+  background-image: linear-gradient(135deg, var(--color-nect-violet), var(--color-nect-coral));
+  background-clip: text;
+  color: transparent;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-nect-bg);
+  color: var(--color-nect-white);
+  font-family: var(--font-sans);
+}
+
+/* Barra de rolagem customizada nas cores da marca.
+   Em @layer base para que a utility .scrollbar-none (em @layer utilities) consiga sobrepor isso. */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-nect-violet) var(--color-nect-bg);
+  }
+
+  ::-webkit-scrollbar {
+    width: 11px;
+    height: 11px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-nect-bg);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--color-nect-violet);
+    background-image: linear-gradient(180deg, var(--color-nect-violet), var(--color-nect-coral));
+    background-clip: padding-box;
+    border: 2px solid var(--color-nect-bg);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-image: linear-gradient(180deg, var(--color-nect-lilac), var(--color-nect-coral));
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: var(--color-nect-bg);
+  }
+}
+
+/* Esconde a barra por completo onde o scroll é só um gesto (ex: chips de categoria) */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes orb-drift-a {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(30px, -40px) scale(1.08); }
+}
+
+@keyframes orb-drift-b {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-25px, 35px) scale(1.05); }
+}
+
+@keyframes constellation-drift {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(8px, -8px); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.95; transform: scale(1.06); }
+}
+
+@utility animate-orb-drift-a {
+  animation: orb-drift-a 16s ease-in-out infinite;
+}
+
+@utility animate-orb-drift-b {
+  animation: orb-drift-b 20s ease-in-out infinite;
+}
+
+@utility animate-constellation-drift {
+  animation: constellation-drift 7s ease-in-out infinite;
+}
+
+@utility animate-pulse-glow {
+  animation: pulse-glow 4s ease-in-out infinite;
+}
+
+/* Respeita a preferência do usuário por menos movimento em toda a UI */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
