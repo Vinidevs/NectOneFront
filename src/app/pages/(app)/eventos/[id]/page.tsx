@@ -37,9 +37,6 @@ export default function EventoDetalhePage() {
   const [event, setEvent] = useState<EventDetailData | null>(null)
   const [status, setStatus] = useState<RequestState>('loading')
 
-  // A resposta muda conforme quem está logado (isRegistered), então espera a
-  // sessão resolver antes de buscar: buscar antes e de novo depois contaria duas
-  // visualizações. Trocar de conta busca outra vez.
   const viewerId = authStatus === 'loading' ? undefined : (user?.id ?? null)
 
   useEffect(() => {
@@ -155,6 +152,21 @@ export default function EventoDetalhePage() {
             <h1 className="font-heading text-3xl font-extrabold leading-tight text-nect-white md:text-4xl">
               {event.titulo}
             </h1>
+            
+            {/* 👇 NOVO BLOCO: Nome da comunidade */}
+            {event.comunidade && (
+              <p className="text-sm text-nect-gray">
+                Organizado pela comunidade{' '}
+                <Link
+                  href={routes.comunidades.detalhe(event.comunidade.id)}
+                  className="font-semibold text-nect-violet hover:underline"
+                >
+                  {event.comunidade.nome}
+                </Link>
+              </p>
+            )}
+            {/* 👆 FIM DO NOVO BLOCO */}
+
           </div>
 
           <div className="grid gap-3 text-sm text-nect-white sm:grid-cols-2">

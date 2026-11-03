@@ -1,8 +1,9 @@
 'use client'
 
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, useEffect, type FormEvent } from 'react'
 import { ImagePlus } from 'lucide-react'
 import type { EventFieldIssues, EventStatus } from '@/api/events'
+import { listMyCommunities, type CommunityData } from '@/api/communities'
 import { FormCard, FormField, fieldClasses } from './FormField'
 
 export const CATEGORIAS = ['Shows', 'Esportes', 'Cultura', 'Tecnologia', 'Gastronomia'] as const
@@ -25,6 +26,7 @@ export interface EventFormValues {
   preco: string
   capacidade: string
   status: EventStatus
+  comunidadeId: string
 }
 
 export const emptyEventForm: EventFormValues = {
@@ -41,6 +43,7 @@ export const emptyEventForm: EventFormValues = {
   preco: '',
   capacidade: '',
   status: 'published',
+  comunidadeId: '',
 }
 
 type Errors = Partial<Record<keyof EventFormValues, string>>
@@ -129,6 +132,7 @@ export function issuesParaErros(issues: EventFieldIssues | undefined): Errors {
     preco: 'preco',
     tags: 'tags',
     status: 'status',
+    comunidadeId: 'comunidadeId',
   }
 
   const erros: Errors = {}
@@ -162,6 +166,14 @@ export function EventForm({
   const [form, setForm] = useState<EventFormValues>(initialValues ?? emptyEventForm)
   const [errors, setErrors] = useState<Errors>({})
   const imagemInputRef = useRef<HTMLInputElement>(null)
+
+  // Busca as comunidades do organizador para o select
+  const [comunidades, setComunidades] = useState<CommunityData[]>([])
+  useEffect(() => {
+    listMyCommunities()
+      .then(({ data }) => setComunidades(data.data))
+      .catch(() => {})
+  }, [])
 
   // Erro do backend só sobrevive até o usuário mexer no campo.
   const errosVisiveis: Errors = { ...serverErrors, ...errors }
@@ -213,8 +225,6 @@ export function EventForm({
             aria-label="Definir imagem de capa"
             className="group relative block h-40 w-full cursor-pointer overflow-hidden rounded-[20px] border border-dashed border-nect-border bg-cover bg-center"
             style={{
-              // O gradiente fica sempre na camada de baixo: se o URL estiver
-              // quebrado, o bloco continua com a arte em vez de ficar vazio.
               backgroundImage: [
                 form.imagemCapa.trim() && `url(${form.imagemCapa.trim()})`,
                 'linear-gradient(135deg, var(--color-nect-violet) 0%, var(--color-nect-lilac) 40%, var(--color-nect-coral) 100%)',
@@ -360,6 +370,28 @@ export function EventForm({
             placeholder="música, ar-livre, família (separadas por vírgula)"
             className={fieldClasses(!!errosVisiveis.tags)}
           />
+        </FormField>
+
+        {/* 👇 NOVO CAMPO: Comunidade */}
+        <FormField
+          label="Comunidade"
+          htmlFor="comunidadeId"
+          error={errosVisiveis.comunidadeId}
+          {...marcaErro('comunidadeId')}
+        >
+          <select
+            id="comunidadeId"
+            value={form.comunidadeId}
+            onChange={(e) => handleChange('comunidadeId', e.target.value)}
+            className={fieldClasses(!!errosVisiveis.comunidadeId, 'cursor-pointer')}
+          >
+            <option value="">Nenhuma</option>
+            {comunidades.map((comunidade) => (
+              <option key={comunidade.id} value={comunidade.id}>
+                {comunidade.nome}
+              </option>
+            ))}
+          </select>
         </FormField>
       </div>
 

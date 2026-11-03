@@ -1,5 +1,4 @@
-import { CalendarCheck, Compass, Ticket } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { CalendarCheck, Compass, Ticket, Users, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { routes } from '@/lib/routes'
 
@@ -23,6 +22,11 @@ export function isNavItemActive(href: string, pathname: string) {
 
 const navItems: NavItem[] = [
   { href: routes.eventos.lista, label: 'Eventos', shortLabel: 'Eventos', icon: Compass, visivelPara: 'todos' },
+  
+  // 👇 NOVO ITEM AQUI
+  { href: routes.comunidades.lista, label: 'Comunidades', shortLabel: 'Comunidades', icon: Users, visivelPara: 'todos' },
+  // 👆 FIM DO NOVO ITEM
+
   {
     href: routes.minhasInscricoes,
     label: 'Minhas inscrições',
