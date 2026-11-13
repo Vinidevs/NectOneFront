@@ -73,9 +73,9 @@ export function EventReviews({ eventoId, eventoTitulo, encerrado, podeAvaliar, m
   const total = resumo?.total ?? 0
 
   return (
-    <section id="avaliacoes" className="scroll-mt-24 border-t border-nect-border pt-6">
+    <section id="avaliacoes" className="scroll-mt-24">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="font-heading text-sm font-extrabold uppercase tracking-wide text-nect-gray">Avaliações</h2>
+        <h2 className="font-heading text-lg font-extrabold text-nect-white">Avaliações</h2>
         {podeAvaliar && (
           <button
             type="button"

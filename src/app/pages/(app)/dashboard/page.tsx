@@ -2,18 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import {
-  ArrowRight,
-  CalendarClock,
-  CalendarPlus,
-  Eye,
-  MousePointerClick,
-  ScanLine,
-  Star,
-  Ticket,
-  UserCheck,
-  UsersRound,
-} from 'lucide-react'
+import { ArrowRight, CalendarClock, CalendarPlus, Eye, LayoutDashboard, MousePointerClick, ScanLine, Star, Ticket, UserCheck, UsersRound } from 'lucide-react'
+import { Destaque, PageHeader } from '@/components/ui/PageHeader'
 import { OrganizerRoute } from '@/components/auth/OrganizerRoute'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { StarDisplay } from '@/components/ui/StarRating'
@@ -81,22 +71,24 @@ function Dashboard() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 pb-16 pt-10 md:pt-14">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="text-sm text-nect-gray">Olá, {primeiroNome}</p>
-          <h1 className="font-heading text-3xl font-extrabold md:text-4xl">
-            Seu <span className="text-nect-violet">painel</span>
-          </h1>
-          <p className="mt-1 text-sm text-nect-gray">Como seus eventos estão performando, em números reais.</p>
-        </div>
-        <Link
-          href={routes.eventos.criar}
-          className="inline-flex cursor-pointer items-center justify-center gap-2 self-start rounded-full bg-brand-gradient px-5 py-2.5 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform hover:-translate-y-px md:self-auto"
-        >
-          <CalendarPlus className="size-4" />
-          Criar evento
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow={{ icone: LayoutDashboard, texto: `Olá, ${primeiroNome}` }}
+        titulo={
+          <>
+            Seu <Destaque>painel</Destaque>
+          </>
+        }
+        descricao="Como seus eventos estão performando, em números reais."
+        acoes={
+          <Link
+            href={routes.eventos.criar}
+            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-gradient px-5 py-2.5 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform hover:-translate-y-px"
+          >
+            <CalendarPlus className="size-4" />
+            Criar evento
+          </Link>
+        }
+      />
 
       {totais.eventos === 0 ? (
         <div className="mt-10 rounded-2xl border border-nect-border bg-nect-card/70 px-6 py-16 text-center">

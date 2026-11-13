@@ -4,18 +4,22 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import {
   ArrowUpDown,
   BadgeDollarSign,
-  Flame,
+  CalendarDays,
+  Compass,
   LayoutGrid,
   Loader2,
   LocateFixed,
   Map as MapIcon,
   MapPin,
   Search,
+  Shapes,
   Sparkles,
   Ticket,
   Wand2,
   X,
 } from 'lucide-react'
+import { Dropdown } from '@/components/ui/Dropdown'
+import { Destaque, PageHeader } from '@/components/ui/PageHeader'
 import EventCard from '@/components/ui/EventCard'
 import { ParaVoce } from '@/components/eventos/ParaVoce'
 import { MapaEventos } from '@/components/mapa'
@@ -29,7 +33,8 @@ import { cn } from '@/lib/utils'
 const PAGE_SIZE = 9
 const RAIOS = [2, 5, 10, 25, 50, 100]
 const QUANDOS: Quando[] = ['proximos', 'hoje', 'amanha', 'fim-de-semana', 'semana', 'mes', 'realizados']
-const EXEMPLOS = ['shows grátis no fim de semana', 'perto de mim hoje', 'tecnologia em Sobral', 'em alta com vagas']
+// Exemplos que se revezam no placeholder, para mostrar que a busca entende frases.
+const EXEMPLOS = ['shows grátis no fim de semana', 'tecnologia em Sobral', 'perto de mim hoje', 'corrida com vagas', 'cultura esta semana']
 
 type Ordenar = 'data' | 'distancia' | 'populares'
 
@@ -87,35 +92,6 @@ function SkeletonCard() {
   )
 }
 
-function Chip({
-  ativo,
-  onClick,
-  children,
-  className,
-}: {
-  ativo: boolean
-  onClick: () => void
-  children: React.ReactNode
-  className?: string
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={ativo}
-      className={cn(
-        'inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm transition-all duration-200',
-        ativo
-          ? 'border-nect-violet bg-nect-violet font-semibold text-nect-white shadow-md shadow-nect-violet/25'
-          : 'border-nect-border text-nect-gray hover:border-nect-violet/50 hover:text-nect-white',
-        className,
-      )}
-    >
-      {children}
-    </button>
-  )
-}
-
 export default function EventListingPage() {
   const { addToast } = useToast()
   const { coordenadas, estado: estadoLocal, pedir: pedirLocalizacao, esquecer: esquecerLocalizacao } = useLocalizacao()
@@ -134,7 +110,14 @@ export default function EventListingPage() {
   const [carregando, setCarregando] = useState(true)
   const [carregandoMais, setCarregandoMais] = useState(false)
 
+  const [exemplo, setExemplo] = useState(0)
+
   const atualizar = (parcial: Partial<Filtros>) => setFiltros((atual) => ({ ...atual, ...parcial }))
+
+  useEffect(() => {
+    const timer = setInterval(() => setExemplo((i) => (i + 1) % EXEMPLOS.length), 3500)
+    return () => clearInterval(timer)
+  }, [])
 
   useEffect(() => {
     listEventLocations()
@@ -274,184 +257,171 @@ export default function EventListingPage() {
   return (
     <div className="mx-auto max-w-6xl px-5 pb-16 pt-8 md:pt-14">
       <section>
-        <h1 className="font-heading text-3xl font-extrabold leading-tight md:text-5xl">
-          Conecte-se ao
-          <br />
-          <span className="text-nect-violet">que acontece</span> <span className="text-nect-coral">agora.</span>
-        </h1>
-        <p className="mt-3 max-w-lg text-nect-gray">Descubra shows, feiras e encontros perto de você.</p>
+        <PageHeader
+          eyebrow={{ icone: Compass, texto: 'Descubra' }}
+          titulo={
+            <>
+              O que está rolando
+              <br className="hidden sm:block" /> <Destaque>perto de você</Destaque>
+            </>
+          }
+          descricao="Shows, feiras, meetups e encontros. Encontre pelo mapa, pela distância ou só descrevendo o que você quer fazer."
+        />
 
-        <div className="mt-7 rounded-[20px] border border-nect-border bg-nect-card/70 p-3 shadow-[0_20px_60px_-30px_rgba(0,0,0,.9)] md:p-4">
-          {/* Busca inteligente + perto de mim */}
-          <div className="flex flex-col gap-3 md:flex-row">
-            <form onSubmit={enviarBusca} className="flex flex-1 items-center gap-2 rounded-2xl border border-nect-border bg-nect-bg px-4 py-3 transition focus-within:border-nect-violet">
-              <Search className="size-[18px] shrink-0 text-nect-gray" strokeWidth={2} />
-              <label htmlFor="busca" className="sr-only">
-                Buscar eventos
-              </label>
-              <input
-                id="busca"
-                type="search"
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                placeholder='Ex: "shows grátis no fim de semana"'
-                className="w-full min-w-0 bg-transparent text-sm text-nect-white outline-none placeholder:text-nect-gray"
-              />
-              <button
-                type="submit"
-                title="Busca inteligente: entende cidade, data, preço e categoria"
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-nect-violet/15 px-3 py-1.5 text-xs font-semibold text-nect-lilac transition-colors hover:bg-nect-violet hover:text-nect-white"
-              >
-                <Wand2 className="size-3.5" />
-                <span className="hidden sm:inline">Buscar</span>
-              </button>
-            </form>
-
-            <button
-              type="button"
-              onClick={() => (filtros.perto ? atualizar({ perto: false, ordenar: 'data' }) : void ativarPertoDeMim())}
-              disabled={buscandoLocal}
-              aria-pressed={filtros.perto}
-              className={cn(
-                'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold transition-all duration-200 disabled:cursor-wait',
-                filtros.perto
-                  ? 'bg-brand-gradient text-nect-white shadow-lg shadow-nect-violet/30'
-                  : 'border border-nect-violet/50 bg-nect-violet/10 text-nect-white hover:bg-nect-violet/20',
-              )}
-            >
-              {buscandoLocal ? <Loader2 className="size-4 animate-spin" /> : <LocateFixed className="size-4" />}
-              {filtros.perto ? 'Perto de você' : 'Perto de mim'}
-            </button>
-          </div>
-
-          {/* O que a busca inteligente entendeu, ou exemplos */}
-          {entendido ? (
-            <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-nect-gray motion-safe:animate-in motion-safe:fade-in">
-              <Sparkles className="size-3.5 text-nect-coral" />
-              Entendi:
-              {entendido.map((r) => (
-                <span key={r} className="font-semibold text-nect-white">
-                  {r}
-                </span>
-              ))}
-            </p>
-          ) : (
-            !busca && (
-              <div className="scrollbar-none mt-3 flex items-center gap-2 overflow-x-auto px-1 text-xs text-nect-gray">
-                <span className="shrink-0">Tente:</span>
-                {EXEMPLOS.map((exemplo) => (
-                  <button
-                    key={exemplo}
-                    type="button"
-                    onClick={() => void buscaInteligente(exemplo)}
-                    className="shrink-0 cursor-pointer rounded-full border border-dashed border-nect-border px-3 py-1 transition-colors hover:border-nect-violet hover:text-nect-white"
-                  >
-                    {exemplo}
-                  </button>
-                ))}
-              </div>
-            )
-          )}
-
-          {/* Quando */}
-          <div className="scrollbar-none mt-4 flex gap-2 overflow-x-auto">
-            {QUANDOS.map((quando) => (
-              <Chip key={quando} ativo={filtros.quando === quando} onClick={() => atualizar({ quando })}>
-                {ROTULO_QUANDO[quando]}
-              </Chip>
-            ))}
-          </div>
-
-          {/* Atalhos + categoria + cidade */}
-          <div className="scrollbar-none mt-2 flex gap-2 overflow-x-auto">
-            <Chip ativo={filtros.gratuito} onClick={() => atualizar({ gratuito: !filtros.gratuito })}>
-              <BadgeDollarSign className="size-4" />
-              Grátis
-            </Chip>
-            <Chip ativo={filtros.comVagas} onClick={() => atualizar({ comVagas: !filtros.comVagas })}>
-              <Ticket className="size-4" />
-              Com vagas
-            </Chip>
-            <Chip
-              ativo={filtros.ordenar === 'populares'}
-              onClick={() => atualizar({ ordenar: filtros.ordenar === 'populares' ? 'data' : 'populares' })}
-            >
-              <Flame className="size-4" />
-              Em alta
-            </Chip>
-            <span className="mx-1 w-px shrink-0 self-stretch bg-nect-border" aria-hidden="true" />
-            {['', ...CATEGORIAS].map((categoria) => (
-              <Chip key={categoria || 'todas'} ativo={filtros.categoria === categoria} onClick={() => atualizar({ categoria })}>
-                {categoria || 'Todas'}
-              </Chip>
-            ))}
-          </div>
-
-          <div className="mt-3 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center">
-            <label className="relative">
-              <span className="sr-only">Cidade</span>
-              <MapPin className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-nect-gray" />
-              <select
-                value={filtros.local}
-                onChange={(e) => atualizar({ local: e.target.value })}
-                className="w-full cursor-pointer appearance-none truncate rounded-xl border border-nect-border bg-nect-bg py-2.5 pl-9 pr-3 text-xs sm:text-sm text-nect-white outline-none focus:border-nect-violet md:w-52"
-              >
-                <option value="">Todas as cidades</option>
-                {locais.map((local) => (
-                  <option key={local} value={local}>
-                    {local}
-                  </option>
-                ))}
-              </select>
+        {/* Busca inteligente + perto de mim */}
+        <div className="mt-8 flex flex-col gap-2 rounded-[22px] border border-nect-border bg-nect-card/60 p-2 shadow-[0_24px_70px_-36px_rgba(108,77,246,.55)] backdrop-blur-xl sm:flex-row">
+          <form onSubmit={enviarBusca} className="flex flex-1 items-center gap-3 rounded-2xl bg-nect-bg/80 px-4 py-3 ring-1 ring-transparent transition focus-within:ring-nect-violet/60">
+            <Search className="size-5 shrink-0 text-nect-gray" strokeWidth={2} />
+            <label htmlFor="busca" className="sr-only">
+              Buscar eventos
             </label>
-
-            {filtros.perto && (
-              <label className="relative">
-                <span className="sr-only">Raio</span>
-                <LocateFixed className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-nect-violet" />
-                <select
-                  value={filtros.raioKm}
-                  onChange={(e) => atualizar({ raioKm: Number(e.target.value) })}
-                  className="w-full cursor-pointer appearance-none truncate rounded-xl border border-nect-violet/50 bg-nect-bg py-2.5 pl-9 pr-3 text-xs sm:text-sm text-nect-white outline-none focus:border-nect-violet md:w-40"
-                >
-                  {RAIOS.map((raio) => (
-                    <option key={raio} value={raio}>
-                      Até {raio} km
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-
-            <label className="relative">
-              <span className="sr-only">Ordenar por</span>
-              <ArrowUpDown className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-nect-gray" />
-              <select
-                value={filtros.ordenar === 'distancia' && !coordenadas ? 'data' : filtros.ordenar}
-                onChange={(e) => {
-                  const ordenar = e.target.value as Ordenar
-                  if (ordenar === 'distancia' && !coordenadas) void ativarPertoDeMim()
-                  else atualizar({ ordenar })
-                }}
-                className="w-full cursor-pointer appearance-none truncate rounded-xl border border-nect-border bg-nect-bg py-2.5 pl-9 pr-3 text-xs sm:text-sm text-nect-white outline-none focus:border-nect-violet md:w-48"
-              >
-                <option value="data">Por data</option>
-                <option value="distancia">Mais perto</option>
-                <option value="populares">Em alta</option>
-              </select>
-            </label>
-
-            {coordenadas && !filtros.perto && (
+            <input
+              id="busca"
+              type="search"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder={`Ex: "${EXEMPLOS[exemplo]}"`}
+              className="w-full min-w-0 bg-transparent text-[15px] text-nect-white outline-none placeholder:text-nect-gray [&::-webkit-search-cancel-button]:hidden"
+            />
+            {busca && (
               <button
                 type="button"
-                onClick={esquecerLocalizacao}
-                className="col-span-2 cursor-pointer text-left text-xs text-nect-gray underline-offset-4 hover:text-nect-white hover:underline md:ml-auto"
+                onClick={() => setBusca('')}
+                aria-label="Limpar busca"
+                className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-nect-gray transition-colors hover:bg-white/5 hover:text-nect-white"
               >
-                Distâncias a partir da sua localização · esquecer
+                <X className="size-4" />
               </button>
             )}
-          </div>
+            <button
+              type="submit"
+              title="Busca inteligente: entende cidade, data, preço e categoria"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-nect-violet px-3.5 py-2 text-xs font-semibold text-nect-white transition-colors hover:bg-nect-violet/90"
+            >
+              <Wand2 className="size-3.5" />
+              <span className="hidden sm:inline">Buscar</span>
+            </button>
+          </form>
+
+          <button
+            type="button"
+            onClick={() => (filtros.perto ? atualizar({ perto: false, ordenar: 'data' }) : void ativarPertoDeMim())}
+            disabled={buscandoLocal}
+            aria-pressed={filtros.perto}
+            className={cn(
+              'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold transition-all duration-200 disabled:cursor-wait',
+              filtros.perto
+                ? 'bg-brand-gradient text-nect-white shadow-lg shadow-nect-violet/30'
+                : 'bg-white/5 text-nect-white hover:bg-white/10',
+            )}
+          >
+            {buscandoLocal ? <Loader2 className="size-4 animate-spin" /> : <LocateFixed className="size-4" />}
+            {filtros.perto ? 'Perto de você' : 'Perto de mim'}
+          </button>
         </div>
+
+        {entendido && (
+          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 px-2 text-xs text-nect-gray motion-safe:animate-in motion-safe:fade-in">
+            <Sparkles className="size-3.5 text-nect-coral" />
+            Entendi:
+            {entendido.map((r) => (
+              <span key={r} className="font-semibold text-nect-white">
+                {r}
+              </span>
+            ))}
+          </p>
+        )}
+
+        {/* Filtros: tudo em selects compactos */}
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap">
+          <Dropdown
+            className="lg:w-44"
+            rotulo="Quando"
+            icone={CalendarDays}
+            valor={filtros.quando}
+            padrao="proximos"
+            opcoes={QUANDOS.map((q) => ({ valor: q, rotulo: ROTULO_QUANDO[q] }))}
+            onChange={(quando) => atualizar({ quando })}
+          />
+          <Dropdown
+            className="lg:w-44"
+            rotulo="Categoria"
+            icone={Shapes}
+            valor={filtros.categoria}
+            padrao=""
+            opcoes={[{ valor: '', rotulo: 'Todas' }, ...CATEGORIAS.map((c) => ({ valor: c, rotulo: c }))]}
+            onChange={(categoria) => atualizar({ categoria })}
+          />
+          <Dropdown
+            className="lg:w-48"
+            rotulo="Cidade"
+            icone={MapPin}
+            valor={filtros.local}
+            padrao=""
+            opcoes={[{ valor: '', rotulo: 'Todas as cidades', curto: 'Todas' }, ...locais.map((l) => ({ valor: l, rotulo: l, curto: l.split(',')[0] }))]}
+            onChange={(local) => atualizar({ local })}
+          />
+          <Dropdown
+            className="lg:w-40"
+            rotulo="Preço"
+            icone={BadgeDollarSign}
+            valor={filtros.gratuito ? 'gratis' : 'todos'}
+            padrao="todos"
+            opcoes={[
+              { valor: 'todos', rotulo: 'Qualquer preço', curto: 'Qualquer' },
+              { valor: 'gratis', rotulo: 'Só gratuitos', curto: 'Gratuitos' },
+            ]}
+            onChange={(v) => atualizar({ gratuito: v === 'gratis' })}
+          />
+          <Dropdown
+            className="lg:w-40"
+            rotulo="Vagas"
+            icone={Ticket}
+            valor={filtros.comVagas ? 'com' : 'todas'}
+            padrao="todas"
+            opcoes={[
+              { valor: 'todas', rotulo: 'Todos' },
+              { valor: 'com', rotulo: 'Com vagas', descricao: 'Esconde os esgotados' },
+            ]}
+            onChange={(v) => atualizar({ comVagas: v === 'com' })}
+          />
+          <Dropdown
+            className="lg:w-44"
+            rotulo="Ordenar"
+            icone={ArrowUpDown}
+            valor={filtros.ordenar === 'distancia' && !coordenadas ? 'data' : filtros.ordenar}
+            padrao="data"
+            opcoes={[
+              { valor: 'data', rotulo: 'Data mais próxima', curto: 'Data' },
+              { valor: 'distancia', rotulo: 'Mais perto de mim', curto: 'Distância', descricao: 'Usa sua localização' },
+              { valor: 'populares', rotulo: 'Em alta', descricao: 'Mais inscrições na semana' },
+            ]}
+            onChange={(ordenar) => {
+              if (ordenar === 'distancia' && !coordenadas) void ativarPertoDeMim()
+              else atualizar({ ordenar })
+            }}
+          />
+          {filtros.perto && (
+            <Dropdown
+              className="lg:w-36"
+              rotulo="Raio"
+              icone={LocateFixed}
+              valor={filtros.raioKm}
+              opcoes={RAIOS.map((raio) => ({ valor: raio, rotulo: `Até ${raio} km` }))}
+              onChange={(raioKm) => atualizar({ raioKm })}
+            />
+          )}
+        </div>
+
+        {coordenadas && !filtros.perto && (
+          <button
+            type="button"
+            onClick={esquecerLocalizacao}
+            className="mt-3 cursor-pointer px-1 text-xs text-nect-gray underline-offset-4 hover:text-nect-white hover:underline"
+          >
+            Mostrando distâncias a partir da sua localização · esquecer
+          </button>
+        )}
       </section>
 
       {semFiltros && vista === 'lista' && <ParaVoce coordenadas={coordenadas} />}

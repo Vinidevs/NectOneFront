@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Plus, Shapes } from 'lucide-react'
+import { Destaque, PageHeader } from '@/components/ui/PageHeader'
 import { listMyCommunities, type CommunityData } from '@/api/communities'
 import { OrganizerRoute } from '@/components/auth/OrganizerRoute'
 import CommunityCard, { CommunityCardSkeleton } from '@/components/comunidades/CommunityCard'
@@ -45,26 +46,28 @@ function MinhasComunidades() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 pb-16 pt-8 md:pt-14">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="font-heading text-3xl font-extrabold md:text-4xl">
-            Minhas <span className="text-brand-gradient">comunidades</span>
-          </h1>
-          <p className="mt-1 text-sm text-nect-gray">
-            {comunidades && total > 0
-              ? `${total} comunidade${total !== 1 ? 's' : ''} · ${seguidores} seguidor${seguidores !== 1 ? 'es' : ''} no total`
-              : 'Crie e gerencie as comunidades que agrupam os seus eventos.'}
-          </p>
-        </div>
-
-        <Link
-          href={routes.comunidades.criar}
-          className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform duration-200 hover:-translate-y-px active:translate-y-0"
-        >
-          <Plus className="size-4" />
-          Nova comunidade
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow={{ icone: Shapes, texto: 'Organizador' }}
+        titulo={
+          <>
+            Minhas <Destaque>comunidades</Destaque>
+          </>
+        }
+        descricao={
+          comunidades && total > 0
+            ? `${total} comunidade${total !== 1 ? 's' : ''} · ${seguidores} seguidor${seguidores !== 1 ? 'es' : ''} no total`
+            : 'Crie e gerencie as comunidades que agrupam os seus eventos.'
+        }
+        acoes={
+          <Link
+            href={routes.comunidades.criar}
+            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform duration-200 hover:-translate-y-px active:translate-y-0"
+          >
+            <Plus className="size-4" />
+            Nova comunidade
+          </Link>
+        }
+      />
 
       <section className="mt-10">
         {comunidades === null ? (

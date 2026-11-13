@@ -70,7 +70,8 @@ function baixarIcs(evento: EventData, url: string) {
 const botao =
   'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-nect-border bg-white/5 px-4 py-2 text-sm font-medium text-nect-white transition-colors duration-200 hover:bg-white/10'
 
-export function EventShareActions({ evento }: { evento: EventData }) {
+/** `bloco`: os dois botões dividem a largura (caixa do ingresso), com rótulos curtos. */
+export function EventShareActions({ evento, bloco = false }: { evento: EventData; bloco?: boolean }) {
   const { addToast } = useToast()
   const [agendaAberta, setAgendaAberta] = useState(false)
   const [copiado, setCopiado] = useState(false)
@@ -114,12 +115,17 @@ export function EventShareActions({ evento }: { evento: EventData }) {
   const encerrado = new Date(evento.dataHora).getTime() < Date.now()
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className={bloco ? 'grid grid-cols-2 gap-2' : 'flex flex-wrap gap-2'}>
       {!encerrado && evento.status === 'published' && (
         <div ref={ref} className="relative">
-          <button type="button" onClick={() => setAgendaAberta((v) => !v)} aria-expanded={agendaAberta} className={botao}>
+          <button
+            type="button"
+            onClick={() => setAgendaAberta((v) => !v)}
+            aria-expanded={agendaAberta}
+            className={bloco ? `${botao} w-full justify-center` : botao}
+          >
             <CalendarPlus className="size-4 text-nect-violet" />
-            Adicionar à agenda
+            {bloco ? 'Agenda' : 'Adicionar à agenda'}
           </button>
           {agendaAberta && (
             <div className="absolute left-0 top-12 z-20 w-56 overflow-hidden rounded-2xl border border-nect-border bg-nect-card shadow-2xl motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 duration-150">
@@ -148,7 +154,7 @@ export function EventShareActions({ evento }: { evento: EventData }) {
           )}
         </div>
       )}
-      <button type="button" onClick={compartilhar} className={botao}>
+      <button type="button" onClick={compartilhar} className={bloco ? `${botao} w-full justify-center` : botao}>
         {copiado ? <Check className="size-4 text-nect-violet" /> : <Share2 className="size-4 text-nect-violet" />}
         {copiado ? 'Link copiado' : 'Compartilhar'}
       </button>

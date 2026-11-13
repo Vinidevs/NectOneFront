@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Compass, Heart, Plus, Search, UsersRound, X } from 'lucide-react'
+import { Destaque, PageHeader } from '@/components/ui/PageHeader'
 import CommunityCard, { CommunityCardSkeleton } from '@/components/comunidades/CommunityCard'
 import {
   listCommunities,
@@ -105,30 +106,26 @@ function Comunidades() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 pb-16 pt-8 md:pt-14">
-      <section className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-nect-violet/25 bg-nect-violet/10 px-3 py-1 text-xs font-semibold text-nect-lilac">
-            <UsersRound className="size-3.5" />
-            Comunidades
-          </span>
-          <h1 className="mt-4 font-heading text-3xl font-extrabold leading-tight md:text-5xl">
-            Encontre a sua <span className="text-brand-gradient">turma</span>.
-          </h1>
-          <p className="mt-3 max-w-lg text-sm text-nect-gray md:text-base">
-            Grupos, coletivos e organizações que fazem eventos sobre o que você curte. Siga para não perder nenhum.
-          </p>
-        </div>
-
-        {isOrganizer && (
-          <Link
-            href={routes.comunidades.criar}
-            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform duration-200 hover:-translate-y-px active:translate-y-0"
-          >
-            <Plus className="size-4" />
-            Criar comunidade
-          </Link>
-        )}
-      </section>
+      <PageHeader
+        eyebrow={{ icone: UsersRound, texto: 'Comunidades' }}
+        titulo={
+          <>
+            Encontre a sua <Destaque>turma</Destaque>.
+          </>
+        }
+        descricao="Grupos, coletivos e organizações que fazem eventos sobre o que você curte. Siga para não perder nenhum."
+        acoes={
+          isOrganizer && (
+            <Link
+              href={routes.comunidades.criar}
+              className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform duration-200 hover:-translate-y-px active:translate-y-0"
+            >
+              <Plus className="size-4" />
+              Criar comunidade
+            </Link>
+          )
+        }
+      />
 
       <div className="mt-8 flex flex-col gap-3 rounded-[20px] border border-nect-border bg-nect-card/70 p-3 shadow-[0_20px_60px_-30px_rgba(0,0,0,.9)] backdrop-blur sm:flex-row sm:items-center">
         <label className="flex flex-1 items-center gap-2 rounded-2xl border border-nect-border bg-nect-bg px-4 py-3 transition focus-within:border-nect-violet">

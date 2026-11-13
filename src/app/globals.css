@@ -236,3 +236,23 @@ body {
 .leaflet-tile-pane {
   filter: brightness(0.72) contrast(1.08);
 }
+
+/* Caixa do ingresso (detalhe do evento): o botão de inscrição e seus estados
+   (inscrito, fila, esgotado) ocupam a largura toda, empilhados. */
+.cta-bloco > button,
+.cta-bloco > a,
+.cta-bloco > span,
+.cta-bloco > div {
+  width: 100%;
+}
+
+.cta-bloco > div {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.cta-bloco > div > button,
+.cta-bloco > div > span {
+  width: 100%;
+  justify-content: center;
+}

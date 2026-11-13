@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Bell, CheckCheck, Trash2 } from 'lucide-react'
+import { Destaque, PageHeader } from '@/components/ui/PageHeader'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { useToast } from '@/components/ui/ToastProvider'
@@ -89,24 +90,23 @@ function Notificacoes() {
 
   return (
     <div className="mx-auto max-w-3xl px-5 pb-16 pt-10 md:pt-14">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-heading text-3xl font-extrabold md:text-4xl">
-            Notifica<span className="text-nect-violet">ções</span>
-          </h1>
-          <p className="mt-1 text-sm text-nect-gray">Inscrições, lembretes, mudanças nos eventos e novidades das comunidades.</p>
-        </div>
-        {naoLidas > 0 && (
-          <button
-            type="button"
-            onClick={lerTodas}
-            className="inline-flex cursor-pointer items-center gap-1.5 self-start rounded-full border border-nect-border bg-white/5 px-4 py-2 text-sm font-semibold text-nect-white transition-colors hover:bg-white/10 sm:self-auto"
-          >
-            <CheckCheck className="size-4" />
-            Marcar todas como lidas
-          </button>
-        )}
-      </div>
+      <PageHeader
+        eyebrow={{ icone: Bell, texto: 'Central de avisos' }}
+        titulo={<Destaque>Notificações</Destaque>}
+        descricao="Inscrições, lembretes, mudanças nos eventos e novidades das comunidades."
+        acoes={
+          naoLidas > 0 && (
+            <button
+              type="button"
+              onClick={lerTodas}
+              className="inline-flex cursor-pointer items-center gap-1.5 self-start rounded-full border border-nect-border bg-white/5 px-4 py-2 text-sm font-semibold text-nect-white transition-colors hover:bg-white/10"
+            >
+              <CheckCheck className="size-4" />
+              Marcar todas como lidas
+            </button>
+          )
+        }
+      />
 
       <SegmentedControl
         className="mt-6 sm:w-80"

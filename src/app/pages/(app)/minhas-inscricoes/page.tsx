@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, CalendarClock, Ticket } from 'lucide-react'
+import { Destaque, PageHeader } from '@/components/ui/PageHeader'
 import { InscricaoCard } from '@/components/eventos/InscricaoCard'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
@@ -102,28 +103,28 @@ function MinhasInscricoes() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 pb-16 pt-10 md:pt-14">
-      <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="font-heading text-3xl font-extrabold md:text-4xl">
-            Minhas <span className="text-nect-violet">inscrições</span>
-          </h1>
-          <p className="mt-1 text-sm text-nect-gray">
-            Seus ingressos para os próximos eventos e as avaliações dos que já passaram.
-          </p>
-        </div>
-
-        {!semNenhuma && (
-          <SegmentedControl
-            className="md:w-80"
-            value={aba}
-            onChange={(valor) => setAba(valor as Periodo)}
-            options={[
-              { value: 'futuros', label: carregando ? 'Próximos' : `Próximos (${futuros.total})` },
-              { value: 'passados', label: carregando ? 'Realizados' : `Realizados (${passados.total})` },
-            ]}
-          />
-        )}
-      </div>
+      <PageHeader
+        eyebrow={{ icone: Ticket, texto: 'Sua agenda' }}
+        titulo={
+          <>
+            Minhas <Destaque>inscrições</Destaque>
+          </>
+        }
+        descricao="Seus ingressos para os próximos eventos e as avaliações dos que já passaram."
+        acoes={
+          !semNenhuma && (
+            <SegmentedControl
+              className="md:w-80"
+              value={aba}
+              onChange={(valor) => setAba(valor as Periodo)}
+              options={[
+                { value: 'futuros', label: carregando ? 'Próximos' : `Próximos (${futuros.total})` },
+                { value: 'passados', label: carregando ? 'Realizados' : `Realizados (${passados.total})` },
+              ]}
+            />
+          )
+        }
+      />
 
       <section className="mt-8">
         {carregando ? (
