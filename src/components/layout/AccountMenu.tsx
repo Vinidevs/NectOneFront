@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { LogIn, LogOut, UserPlus } from 'lucide-react'
+import { Bell, LogIn, LogOut, UserPlus } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { iniciais } from '@/lib/formatters'
 import { routes } from '@/lib/routes'
+import { useNavItemsForaDaBottomNav } from './navItems'
 
 /**
  * Conta no topo do celular, onde a Sidebar não aparece: avatar com menu (nome,
@@ -13,6 +14,7 @@ import { routes } from '@/lib/routes'
  */
 export function AccountMenu() {
   const { user, status, isOrganizer, logout } = useAuth()
+  const extras = useNavItemsForaDaBottomNav()
   const [aberto, setAberto] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -68,11 +70,23 @@ export function AccountMenu() {
               {isOrganizer ? 'Organizador' : 'Participante'}
             </span>
           </div>
+          {[...extras, { href: routes.notificacoes, label: 'Notificações', icon: Bell }].map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              role="menuitem"
+              onClick={() => setAberto(false)}
+              className="flex w-full cursor-pointer items-center gap-2 px-4 py-3 text-sm font-medium text-nect-white transition-colors hover:bg-white/5"
+            >
+              <Icon className="size-4 text-nect-violet" />
+              {label}
+            </Link>
+          ))}
           <button
             type="button"
             role="menuitem"
             onClick={logout}
-            className="flex w-full cursor-pointer items-center gap-2 px-4 py-3 text-sm font-medium text-nect-coral transition-colors hover:bg-nect-coral/10"
+            className="flex w-full cursor-pointer items-center gap-2 border-t border-nect-border px-4 py-3 text-sm font-medium text-nect-coral transition-colors hover:bg-nect-coral/10"
           >
             <LogOut className="size-4" />
             Sair da conta

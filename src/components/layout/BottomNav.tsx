@@ -7,7 +7,7 @@ import { isNavItemActive, useNavItems } from './navItems';
 
 export function BottomNav() {
   const pathname = usePathname();
-  const navItems = useNavItems();
+  const navItems = useNavItems({ bottomNav: true });
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t border-nect-border bg-nect-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">

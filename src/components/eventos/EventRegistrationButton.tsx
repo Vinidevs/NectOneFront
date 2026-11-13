@@ -15,7 +15,8 @@ import {
 import type { EventDetailData } from '@/api/events'
 import { routes } from '@/lib/routes'
 
-export type ResumoInscricao = Pick<EventDetailData, 'isRegistered' | 'vagasRestantes' | 'inscritos'>
+export type ResumoInscricao = Pick<EventDetailData, 'isRegistered' | 'vagasRestantes' | 'inscritos'> &
+  Partial<Pick<EventDetailData, 'meuIngresso'>>
 
 interface EventRegistrationButtonProps {
   event: EventDetailData
@@ -44,12 +45,17 @@ export function EventRegistrationButton({ event, onChange }: EventRegistrationBu
     setIsSubmitting(true)
 
     try {
-      await registerForEvent(event.id)
-      onChange({ isRegistered: true, inscritos: inscritos + 1, vagasRestantes: ajustarVagas(-1) })
+      const { data } = await registerForEvent(event.id)
+      onChange({
+        isRegistered: true,
+        inscritos: inscritos + 1,
+        vagasRestantes: ajustarVagas(-1),
+        meuIngresso: { codigoCheckin: data.codigoCheckin, checkinEm: data.checkinEm },
+      })
       addToast({
         type: 'success',
         title: 'Inscrição confirmada!',
-        description: `Você está inscrito em "${event.titulo}". Enviamos os detalhes para o seu e-mail.`,
+        description: `Seu ingresso para "${event.titulo}" já está disponível. Enviamos os detalhes para o seu e-mail.`,
       })
     } catch (error) {
       // 409 diz algo sobre o estado real: sincroniza o botão em vez de só avisar.
@@ -72,7 +78,12 @@ export function EventRegistrationButton({ event, onChange }: EventRegistrationBu
 
     try {
       await cancelRegistration(event.id)
-      onChange({ isRegistered: false, inscritos: Math.max(inscritos - 1, 0), vagasRestantes: ajustarVagas(1) })
+      onChange({
+        isRegistered: false,
+        inscritos: Math.max(inscritos - 1, 0),
+        vagasRestantes: ajustarVagas(1),
+        meuIngresso: null,
+      })
       setShowCancelModal(false)
       addToast({
         type: 'success',
@@ -104,7 +115,7 @@ export function EventRegistrationButton({ event, onChange }: EventRegistrationBu
   if (status === 'unauthenticated' || !user) {
     return (
       <Link
-        href={routes.autenticacao.login}
+        href={routes.autenticacao.loginCom(routes.eventos.detalhe(event.id))}
         className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform duration-200 hover:-translate-y-px active:translate-y-0 md:w-auto"
       >
         <UserPlus className="size-4" />
@@ -128,10 +139,10 @@ export function EventRegistrationButton({ event, onChange }: EventRegistrationBu
 
   if (new Date(event.dataHora).getTime() < Date.now()) {
     return (
-      <button type="button" disabled className={botaoDesabilitado}>
+      <span className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-nect-border bg-nect-bg px-6 py-3 text-sm font-semibold text-nect-gray md:w-auto md:self-start">
         <CalendarX2 className="size-4" />
-        Evento encerrado
-      </button>
+        {isRegistered ? 'Evento encerrado · você participou' : 'Evento encerrado'}
+      </span>
     )
   }
 

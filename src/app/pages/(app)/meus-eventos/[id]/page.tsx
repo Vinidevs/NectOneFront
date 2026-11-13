@@ -11,6 +11,8 @@ import {
   Eye,
   MapPin,
   Pencil,
+  ScanLine,
+  Star,
   Tag,
   Ticket,
   Trash2,
@@ -30,6 +32,8 @@ import { EventStateMessage } from '@/components/eventos/EventStateMessage'
 import { EventForm, issuesParaErros, type EventFormValues } from '@/components/eventos/EventForm'
 import { toFormValues, toPayload } from '@/components/eventos/eventFormValues'
 import { ParticipantesLista } from '@/components/eventos/ParticipantesLista'
+import { CheckinScanner } from '@/components/eventos/CheckinScanner'
+import { EventReviews } from '@/components/eventos/EventReviews'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { useToast } from '@/components/ui/ToastProvider'
 import { capaBackground } from '@/lib/capa'
@@ -38,7 +42,8 @@ import { AbaBotao, Abas, Campo, ContadorAba, Indicador, acaoGestao } from '@/com
 import { routes } from '@/lib/routes'
 
 type LoadStatus = 'loading' | 'ready' | 'not-found' | 'forbidden' | 'error'
-type Aba = 'detalhes' | 'participantes'
+type Aba = 'detalhes' | 'participantes' | 'checkin' | 'avaliacoes'
+const ABAS_COM_URL = ['participantes', 'checkin', 'avaliacoes'] as const
 
 const dataLonga = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeStyle: 'short' })
 const dataCurta = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -87,7 +92,8 @@ function GestaoEvento() {
   const { user } = useAuth()
   const { addToast } = useToast()
 
-  const aba: Aba = searchParams.get('aba') === 'participantes' ? 'participantes' : 'detalhes'
+  const abaUrl = searchParams.get('aba')
+  const aba: Aba = (ABAS_COM_URL as readonly string[]).includes(abaUrl ?? '') ? (abaUrl as Aba) : 'detalhes'
   const editando = aba === 'detalhes' && searchParams.get('editar') === '1'
 
   const [event, setEvent] = useState<EventDetailData | null>(null)
@@ -99,7 +105,7 @@ function GestaoEvento() {
 
   // Aba e modo de edição moram na URL: recarregar ou compartilhar o link mantém a tela.
   const irPara = useCallback(
-    (opcoes: { aba?: 'participantes'; editar?: boolean }) =>
+    (opcoes: { aba?: Exclude<Aba, 'detalhes'>; editar?: boolean }) =>
       router.replace(routes.gestaoEvento(params.id, opcoes), { scroll: false }),
     [router, params.id],
   )
@@ -304,11 +310,38 @@ function GestaoEvento() {
           Participantes
           <ContadorAba>{event.inscritos}</ContadorAba>
         </AbaBotao>
+        {event.status === 'published' && (
+          <AbaBotao ativa={aba === 'checkin'} onClick={() => irPara({ aba: 'checkin' })}>
+            <ScanLine className="mr-1.5 size-4" />
+            Check-in
+          </AbaBotao>
+        )}
+        <AbaBotao ativa={aba === 'avaliacoes'} onClick={() => irPara({ aba: 'avaliacoes' })}>
+          <Star className="mr-1.5 size-4" />
+          Avaliações
+          {event.totalAvaliacoes > 0 && <ContadorAba>{event.avaliacaoMedia?.toLocaleString('pt-BR')}</ContadorAba>}
+        </AbaBotao>
       </Abas>
 
       <section role="tabpanel" className="mt-6">
         {aba === 'participantes' ? (
-          <ParticipantesLista eventoId={event.id} />
+          <ParticipantesLista eventoId={event.id} eventoTitulo={event.titulo} />
+        ) : aba === 'checkin' && event.status === 'published' ? (
+          <CheckinScanner eventoId={event.id} encerrado={event.encerrado} />
+        ) : aba === 'avaliacoes' ? (
+          event.encerrado || event.totalAvaliacoes > 0 ? (
+            <EventReviews
+              eventoId={event.id}
+              eventoTitulo={event.titulo}
+              encerrado={event.encerrado}
+              podeAvaliar={false}
+              minhaAvaliacao={null}
+            />
+          ) : (
+            <div className="rounded-2xl border border-dashed border-nect-border px-6 py-12 text-center text-sm text-nect-gray">
+              As avaliações abrem depois que o evento acontecer. Quem participou recebe um convite para avaliar.
+            </div>
+          )
         ) : editando ? (
           <EventForm
             initialValues={toFormValues(event)}

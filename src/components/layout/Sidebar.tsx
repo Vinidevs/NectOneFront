@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { LogOut } from 'lucide-react'
 import { BrandMark } from '@/components/ui/BrandMark'
+import { NotificationBell } from '@/components/notificacoes/NotificationBell'
 import { useAuth } from '@/contexts/AuthContext'
 import { iniciais } from '@/lib/formatters'
 import { cn } from '@/lib/utils'
@@ -17,8 +18,9 @@ export function Sidebar() {
 
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-nect-border bg-nect-card/80 backdrop-blur-xl md:flex">
-      <div className="px-6 py-6">
+      <div className="flex items-center justify-between gap-3 py-5 pl-6 pr-4">
         <BrandMark className="h-7" />
+        <NotificationBell />
       </div>
 
       <nav className="flex flex-1 flex-col gap-1 px-3">

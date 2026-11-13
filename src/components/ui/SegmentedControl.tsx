@@ -9,7 +9,8 @@ export interface SegmentedControlOption {
 }
 
 export interface SegmentedControlProps {
-  options: [SegmentedControlOption, SegmentedControlOption]
+  /** Duas ou mais opções; o indicador ocupa a fração de cada uma. */
+  options: [SegmentedControlOption, SegmentedControlOption, ...SegmentedControlOption[]]
   defaultValue?: string
   value?: string
   onChange?: (value: string) => void
@@ -46,9 +47,10 @@ export function SegmentedControl({
     >
       {/* Indicador de Seleção Visual (Pill com transição) */}
       <div
-        className="absolute bottom-1 top-1 w-[calc(50%-4px)] rounded-full bg-nect-violet shadow-md transition-all duration-200 ease-out"
+        className="absolute bottom-1 top-1 rounded-full bg-nect-violet shadow-md transition-all duration-200 ease-out"
         style={{
-          left: selectedIndex === 1 ? 'calc(50% + 2px)' : '4px',
+          width: `calc((100% - 8px) / ${options.length})`,
+          left: `calc(4px + (100% - 8px) * ${Math.max(selectedIndex, 0)} / ${options.length})`,
         }}
       />
 
@@ -60,6 +62,7 @@ export function SegmentedControl({
           <button
             key={option.value}
             type="button"
+            aria-pressed={isSelected}
             onClick={() => handleSelect(option.value)}
             className={cn(
               'relative z-10 flex-1 cursor-pointer rounded-full py-1.5 text-center text-sm font-medium transition-colors duration-150 focus:outline-none',

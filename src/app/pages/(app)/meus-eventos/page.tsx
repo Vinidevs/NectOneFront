@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
-import { ChevronRight, Plus } from 'lucide-react'
+import { ChevronRight, LayoutDashboard, Plus, Star, Users } from 'lucide-react'
 import { listMyEvents, type EventData } from '@/api/events'
 import { useToast } from '@/components/ui/ToastProvider'
 import { OrganizerRoute } from '@/components/auth/OrganizerRoute'
@@ -68,13 +68,22 @@ function MeusEventos() {
           </p>
         </div>
 
-        <Link
-          href={routes.eventos.criar}
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform duration-200 hover:-translate-y-px active:translate-y-0"
-        >
-          <Plus className="size-4" />
-          Criar novo evento
-        </Link>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Link
+            href={routes.dashboard}
+            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-nect-border bg-white/5 px-5 py-3 text-sm font-semibold text-nect-white transition-colors duration-200 hover:bg-white/10"
+          >
+            <LayoutDashboard className="size-4" />
+            Ver painel
+          </Link>
+          <Link
+            href={routes.eventos.criar}
+            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform duration-200 hover:-translate-y-px active:translate-y-0"
+          >
+            <Plus className="size-4" />
+            Criar novo evento
+          </Link>
+        </div>
       </div>
 
       {/* Lista de Eventos */}
@@ -106,9 +115,22 @@ function MeusEventos() {
                     <span className="text-xs text-nect-gray">• {evento.local}</span>
                   </div>
                   <h3 className="truncate font-heading text-lg font-extrabold text-nect-white">{evento.titulo}</h3>
-                  <p className="mt-1 text-xs text-nect-gray">
-                    Data: {new Date(evento.dataHora).toLocaleDateString('pt-BR')} às{' '}
-                    {new Date(evento.dataHora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                  <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-nect-gray">
+                    <span>
+                      {new Date(evento.dataHora).toLocaleDateString('pt-BR')} às{' '}
+                      {new Date(evento.dataHora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Users className="size-3.5" />
+                      {evento.inscritos ?? 0}
+                      {evento.capacidade ? `/${evento.capacidade}` : ''} inscritos
+                    </span>
+                    {evento.avaliacaoMedia != null && (
+                      <span className="inline-flex items-center gap-1">
+                        <Star className="size-3.5 text-nect-coral" fill="currentColor" strokeWidth={0} />
+                        {evento.avaliacaoMedia.toLocaleString('pt-BR')} ({evento.totalAvaliacoes})
+                      </span>
+                    )}
                   </p>
                 </div>
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, CalendarClock, Ticket } from 'lucide-react'
-import EventCard from '@/components/ui/EventCard'
+import { InscricaoCard } from '@/components/eventos/InscricaoCard'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { useToast } from '@/components/ui/ToastProvider'
@@ -106,7 +106,7 @@ function MinhasInscricoes() {
             Minhas <span className="text-nect-violet">inscrições</span>
           </h1>
           <p className="mt-1 text-sm text-nect-gray">
-            Os eventos em que você garantiu sua vaga, dos próximos aos que já passaram.
+            Seus ingressos para os próximos eventos e as avaliações dos que já passaram.
           </p>
         </div>
 
@@ -170,7 +170,7 @@ function MinhasInscricoes() {
           <>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {grupoAtivo.itens.map((inscricao) => (
-                <EventCard key={inscricao.id} evento={inscricao.evento} />
+                <InscricaoCard key={inscricao.id} inscricao={inscricao} />
               ))}
             </div>
 

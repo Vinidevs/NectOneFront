@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Search } from 'lucide-react'
 import EventCard from '@/components/ui/EventCard'
-import { listEvents, type EventData } from '@/api/events'
+import { listEventLocations, listEvents, type EventData } from '@/api/events'
 import { useToast } from '@/components/ui/ToastProvider'
 
 const categorias = ['Todos', 'Shows', 'Esportes', 'Cultura', 'Tecnologia', 'Gastronomia']
@@ -33,13 +33,23 @@ export default function EventListingPage() {
   const [buscaDebounced, setBuscaDebounced] = useState('')
   const [categoriaAtiva, setCategoriaAtiva] = useState('Todos')
   const [localFiltro, setLocalFiltro] = useState('')
-  const [dataFiltro, setDataFiltro] = useState('')
+  // proximos (padrão) | 7 | 30 | realizados | todos
+  const [dataFiltro, setDataFiltro] = useState('proximos')
+  const [locais, setLocais] = useState<string[]>([])
+  const [total, setTotal] = useState(0)
 
   const [eventos, setEventos] = useState<EventData[]>([])
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [carregando, setCarregando] = useState(true)
   const [carregandoMais, setCarregandoMais] = useState(false)
+
+  // Cidades vêm dos eventos publicados, então o filtro nunca oferece um local vazio.
+  useEffect(() => {
+    listEventLocations()
+      .then(({ data }) => setLocais(data))
+      .catch(() => setLocais([]))
+  }, [])
 
   // Debounce da busca textual para não disparar uma requisição por tecla
   useEffect(() => {
@@ -58,7 +68,7 @@ export default function EventListingPage() {
       let dataInicio: string | undefined
       let dataFim: string | undefined
 
-      if (dataFiltro) {
+      if (dataFiltro === '7' || dataFiltro === '30') {
         const hoje = new Date()
         const fim = new Date(hoje)
         fim.setDate(fim.getDate() + Number(dataFiltro))
@@ -75,11 +85,14 @@ export default function EventListingPage() {
           local: localFiltro || undefined,
           dataInicio,
           dataFim,
+          // Por padrão só o que ainda vai acontecer; "Já realizados" inverte.
+          periodo: dataFiltro === 'realizados' ? 'passados' : dataFiltro === 'todos' ? undefined : 'futuros',
         })
 
         setEventos((prev) => (append ? [...prev, ...data.data] : data.data))
         setPage(data.page)
         setTotalPages(data.totalPages)
+        setTotal(data.total)
       } catch {
         addToast({
           type: 'error',
@@ -108,7 +121,7 @@ export default function EventListingPage() {
     setBusca('')
     setCategoriaAtiva('Todos')
     setLocalFiltro('')
-    setDataFiltro('')
+    setDataFiltro('proximos')
   }
 
   return (
@@ -149,9 +162,11 @@ export default function EventListingPage() {
                 className="min-w-0 cursor-pointer rounded-2xl border border-nect-border bg-nect-bg px-3 py-3 text-sm text-nect-white outline-none focus:border-nect-violet md:px-4"
               >
                 <option value="">Todos os locais</option>
-                <option value="São Paulo, SP">São Paulo, SP</option>
-                <option value="Rio de Janeiro, RJ">Rio de Janeiro, RJ</option>
-                <option value="Fortaleza, CE">Fortaleza, CE</option>
+                {locais.map((local) => (
+                  <option key={local} value={local}>
+                    {local}
+                  </option>
+                ))}
               </select>
 
               {/* Filtro de Data */}
@@ -160,9 +175,11 @@ export default function EventListingPage() {
                 onChange={(e) => setDataFiltro(e.target.value)}
                 className="min-w-0 cursor-pointer rounded-2xl border border-nect-border bg-nect-bg px-3 py-3 text-sm text-nect-white outline-none focus:border-nect-violet md:px-4"
               >
-                <option value="">Qualquer data</option>
+                <option value="proximos">Próximos eventos</option>
                 <option value="7">Próximos 7 dias</option>
                 <option value="30">Próximos 30 dias</option>
+                <option value="realizados">Já realizados</option>
+                <option value="todos">Qualquer data</option>
               </select>
             </div>
           </div>
@@ -189,10 +206,12 @@ export default function EventListingPage() {
       {/* Listagem de Resultados */}
       <section className="mt-10">
         <div className="mb-5 flex items-baseline justify-between">
-          <h2 className="font-heading text-xl font-extrabold">Em alta na sua região</h2>
+          <h2 className="font-heading text-xl font-extrabold">
+            {dataFiltro === 'realizados' ? 'Eventos que já aconteceram' : 'Próximos eventos'}
+          </h2>
           {!carregando && (
             <span className="text-sm text-nect-gray">
-              {eventos.length} evento{eventos.length !== 1 ? 's' : ''}
+              {total} evento{total !== 1 ? 's' : ''}
             </span>
           )}
         </div>
@@ -212,7 +231,7 @@ export default function EventListingPage() {
                   className="motion-safe:fill-mode-both motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 duration-500"
                   style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
                 >
-                  <EventCard evento={evento} />
+                  <EventCard evento={evento} apagado={dataFiltro === 'realizados'} />
                 </div>
               ))}
             </div>

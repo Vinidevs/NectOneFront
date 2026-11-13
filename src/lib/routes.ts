@@ -9,6 +9,8 @@
 export const routes = {
   autenticacao: {
     login: '/pages/autenticacao/login',
+    /** Login que, depois de entrar, volta para `destino` (ex: a página do evento). */
+    loginCom: (destino: string) => `/pages/autenticacao/login?next=${encodeURIComponent(destino)}`,
     cadastro: '/pages/autenticacao/cadastro',
     esqueciSenha: '/pages/autenticacao/esqueci-senha',
     redefinirSenha: '/pages/autenticacao/redefinir-senha',
@@ -32,8 +34,14 @@ export const routes = {
     detalhe: (id: string) => `/pages/comunidades/${id}`,
   },
   meusEventos: '/pages/meus-eventos',
-  /** Página de gestão do organizador: dados do evento, edição e participantes. */
-  gestaoEvento: (id: string, opcoes: { aba?: 'participantes'; editar?: boolean } = {}) => {
+  /** Painel com as métricas do organizador. */
+  dashboard: '/pages/dashboard',
+  notificacoes: '/pages/notificacoes',
+  /** Página de gestão do organizador: dados do evento, edição, participantes e check-in. */
+  gestaoEvento: (
+    id: string,
+    opcoes: { aba?: 'participantes' | 'checkin' | 'avaliacoes'; editar?: boolean } = {},
+  ) => {
     const query = new URLSearchParams()
     if (opcoes.aba) query.set('aba', opcoes.aba)
     if (opcoes.editar) query.set('editar', '1')
@@ -54,3 +62,13 @@ export const routes = {
     return `/pages/minhas-comunidades/${id}${qs ? `?${qs}` : ''}`
   },
 } as const
+
+/**
+ * Destino seguro para depois do login: só caminhos internos do app, nunca uma
+ * URL de fora (evita usar o ?next= como redirecionamento aberto).
+ */
+export function destinoInterno(valor: string | null | undefined): string | null {
+  if (!valor || !valor.startsWith('/pages/') || valor.startsWith('//')) return null
+  if (valor.startsWith(routes.autenticacao.login)) return null
+  return valor
+}

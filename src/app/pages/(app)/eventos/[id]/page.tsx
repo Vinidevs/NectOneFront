@@ -4,13 +4,18 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import axios from 'axios'
-import { ArrowLeft, Calendar, Eye, MapPin, Pencil, Ticket, Users, UsersRound } from 'lucide-react'
+import { ArrowLeft, Calendar, Eye, MapPin, Pencil, QrCode, Ticket, Users, UsersRound } from 'lucide-react'
 import { formatarPreco } from '@/lib/formatters'
 import { capaBackground } from '@/lib/capa'
 import { getEventById, type EventDetailData } from '@/api/events'
 import { useAuth } from '@/contexts/AuthContext'
 import { EventStateMessage } from '@/components/eventos/EventStateMessage'
 import { EventRegistrationButton } from '@/components/eventos/EventRegistrationButton'
+import { EventReviews } from '@/components/eventos/EventReviews'
+import { EventShareActions } from '@/components/eventos/EventShareActions'
+import { TicketModal } from '@/components/eventos/TicketModal'
+import { StarDisplay } from '@/components/ui/StarRating'
+import { iniciais } from '@/lib/formatters'
 import { routes } from '@/lib/routes'
 
 type RequestState = 'loading' | 'success' | 'not-found' | 'error'
@@ -36,6 +41,7 @@ export default function EventoDetalhePage() {
 
   const [event, setEvent] = useState<EventDetailData | null>(null)
   const [status, setStatus] = useState<RequestState>('loading')
+  const [ingressoAberto, setIngressoAberto] = useState(false)
 
   // A resposta muda conforme quem está logado (isRegistered), então espera a
   // sessão resolver antes de buscar: buscar antes e de novo depois contaria duas
@@ -155,6 +161,20 @@ export default function EventoDetalhePage() {
             <h1 className="font-heading text-3xl font-extrabold leading-tight text-nect-white md:text-4xl">
               {event.titulo}
             </h1>
+            {event.avaliacaoMedia !== null && (
+              <a
+                href="#avaliacoes"
+                className="inline-flex w-fit cursor-pointer items-center gap-2 text-sm text-nect-gray transition-colors hover:text-nect-white"
+              >
+                <StarDisplay value={event.avaliacaoMedia} />
+                <span className="font-semibold text-nect-white">
+                  {event.avaliacaoMedia.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}
+                </span>
+                <span>
+                  ({event.totalAvaliacoes} {event.totalAvaliacoes === 1 ? 'avaliação' : 'avaliações'})
+                </span>
+              </a>
+            )}
             {event.comunidade && (
               <p className="flex flex-wrap items-center gap-1.5 text-sm text-nect-gray">
                 <UsersRound className="size-4 text-nect-violet" />
@@ -208,10 +228,24 @@ export default function EventoDetalhePage() {
             </div>
           </div>
 
-          <EventRegistrationButton
-            event={event}
-            onChange={(resumo) => setEvent((atual) => (atual ? { ...atual, ...resumo } : atual))}
-          />
+          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
+            <EventRegistrationButton
+              event={event}
+              onChange={(resumo) => setEvent((atual) => (atual ? { ...atual, ...resumo } : atual))}
+            />
+            {event.meuIngresso && !event.encerrado && (
+              <button
+                type="button"
+                onClick={() => setIngressoAberto(true)}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform duration-200 hover:-translate-y-px active:translate-y-0 md:w-auto"
+              >
+                <QrCode className="size-4" />
+                Ver meu ingresso
+              </button>
+            )}
+          </div>
+
+          <EventShareActions evento={event} />
 
           <div>
             <h2 className="font-heading text-sm font-extrabold uppercase tracking-wide text-nect-gray">
@@ -237,20 +271,35 @@ export default function EventoDetalhePage() {
 
           <div className="flex items-center gap-3 border-t border-nect-border pt-5">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-gradient font-heading text-xs font-bold text-nect-white">
-              {event.organizador.name
-                .split(' ')
-                .slice(0, 2)
-                .map((parte) => parte[0])
-                .join('')
-                .toUpperCase()}
+              {iniciais(event.organizador.name)}
             </span>
             <div>
               <p className="text-xs text-nect-gray">Organizado por</p>
               <p className="text-sm font-medium text-nect-white">{event.organizador.name}</p>
             </div>
           </div>
+
+          <EventReviews
+            eventoId={event.id}
+            eventoTitulo={event.titulo}
+            encerrado={event.encerrado}
+            podeAvaliar={event.podeAvaliar}
+            minhaAvaliacao={event.minhaAvaliacao}
+            onResumo={(resumo) => setEvent((atual) => (atual ? { ...atual, ...resumo } : atual))}
+          />
         </div>
       </article>
+
+      {event.meuIngresso && (
+        <TicketModal
+          isOpen={ingressoAberto}
+          onClose={() => setIngressoAberto(false)}
+          codigo={event.meuIngresso.codigoCheckin}
+          checkinEm={event.meuIngresso.checkinEm}
+          evento={event}
+          participante={user?.name}
+        />
+      )}
     </div>
   )
 }

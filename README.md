@@ -77,3 +77,20 @@ npm run start       # serve o build de produção localmente
 npm run lint        # roda o oxlint
 npm run format       # formata com Prettier
 ```
+
+## Funcionalidades
+
+- **Eventos**: vitrine pública com busca, categorias, cidade (lista vinda da API) e período (próximos, 7/30 dias, já realizados). Detalhe com inscrição, ingresso, "Adicionar à agenda" (Google Agenda ou `.ics`), compartilhar e avaliações.
+- **Inscrições**: "Minhas inscrições" separa próximos e realizados; cada inscrição tem um ingresso com QR Code (`TicketModal`) e, depois do evento, o botão de avaliar.
+- **Gestão do evento** (`/pages/meus-eventos/:id`): abas Detalhes, Participantes (busca, presença manual, exportar CSV), Check-in (câmera lendo o QR Code com `BarcodeDetector` nativo ou `jsqr`, ou código digitado) e Avaliações.
+- **Painel do organizador** (`/pages/dashboard`): inscritos, visualizações, conversão, presença, avaliação média, inscrições por dia (7/30/90 dias), inscritos por evento e tabela de desempenho.
+- **Notificações**: sino com contagem de não lidas (atualiza a cada minuto com a aba visível) e página `/pages/notificacoes`.
+- **Comunidades**: listagem, detalhe, seguir e gestão pelo organizador.
+
+Páginas protegidas mandam para o login com `?next=` e voltam para onde a pessoa estava depois de entrar.
+
+> A câmera do check-in só abre em contexto seguro: `localhost` em desenvolvimento ou HTTPS em produção.
+
+## CI
+
+`.github/workflows/ci.yml` roda lint, checagem de tipos e build a cada push em `main`/`dev` e em PRs.

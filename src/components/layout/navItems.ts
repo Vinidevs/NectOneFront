@@ -1,4 +1,4 @@
-import { CalendarCheck, Compass, Shapes, Ticket, UsersRound, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, Compass, LayoutDashboard, Shapes, Ticket, UsersRound, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { routes } from '@/lib/routes'
 
@@ -9,6 +9,8 @@ interface NavItem {
   shortLabel: string
   icon: LucideIcon
   visivelPara: 'todos' | 'logado' | 'organizador'
+  /** false = só na Sidebar; no celular fica no menu da conta (a BottomNav cabe 5 itens). */
+  bottomNav?: boolean
 }
 
 // Telas que moram fora da pasta do item, mas pertencem a ele no menu.
@@ -40,6 +42,13 @@ const navItems: NavItem[] = [
     visivelPara: 'logado',
   },
   {
+    href: routes.dashboard,
+    label: 'Painel',
+    shortLabel: 'Painel',
+    icon: LayoutDashboard,
+    visivelPara: 'organizador',
+  },
+  {
     href: routes.meusEventos,
     label: 'Meus eventos',
     shortLabel: 'Meus eventos',
@@ -52,6 +61,7 @@ const navItems: NavItem[] = [
     shortLabel: 'Minhas comunidades',
     icon: Shapes,
     visivelPara: 'organizador',
+    bottomNav: false,
   },
 ]
 
@@ -61,13 +71,20 @@ const navItems: NavItem[] = [
  * dos outros); as telas de gestão só para organizador, já que são protegidas
  * pelo OrganizerRoute.
  */
-export function useNavItems() {
+export function useNavItems({ bottomNav = false }: { bottomNav?: boolean } = {}) {
   const { isAuthenticated, isOrganizer } = useAuth()
 
   return navItems.filter(
     (item) =>
-      item.visivelPara === 'todos' ||
-      (item.visivelPara === 'logado' && isAuthenticated) ||
-      (item.visivelPara === 'organizador' && isOrganizer),
+      (!bottomNav || item.bottomNav !== false) &&
+      (item.visivelPara === 'todos' ||
+        (item.visivelPara === 'logado' && isAuthenticated) ||
+        (item.visivelPara === 'organizador' && isOrganizer)),
   )
+}
+
+/** Itens que ficaram de fora da BottomNav: aparecem no menu da conta do celular. */
+export function useNavItemsForaDaBottomNav() {
+  const { isOrganizer } = useAuth()
+  return navItems.filter((item) => item.bottomNav === false && (item.visivelPara !== 'organizador' || isOrganizer))
 }

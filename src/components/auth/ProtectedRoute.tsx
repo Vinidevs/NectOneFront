@@ -12,7 +12,8 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.replace(routes.autenticacao.login)
+      // Guarda onde a pessoa estava para o login trazer de volta.
+      router.replace(routes.autenticacao.loginCom(window.location.pathname + window.location.search))
     }
   }, [status, router])
 

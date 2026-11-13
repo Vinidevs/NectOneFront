@@ -11,6 +11,8 @@ export interface RegistrationData {
   usuarioId: string
   status: RegistrationStatus
   createdAt: string
+  codigoCheckin: string
+  checkinEm: string | null
 }
 
 /** Item de GET /users/me/registrations: a inscrição com o evento completo embutido. */
@@ -18,6 +20,11 @@ export interface MyRegistration {
   id: string
   status: RegistrationStatus
   createdAt: string
+  /** Código do ingresso: vai no QR Code e pode ser digitado na entrada. */
+  codigoCheckin: string
+  checkinEm: string | null
+  minhaAvaliacao: { nota: number; comentario: string | null } | null
+  podeAvaliar: boolean
   evento: EventData
 }
 
@@ -25,6 +32,7 @@ export interface Participant {
   id: string
   status: RegistrationStatus
   createdAt: string
+  checkinEm: string | null
   usuario: { id: string; name: string; email: string }
 }
 
@@ -38,6 +46,16 @@ interface Paginated<T> {
 
 export interface ParticipantsResponse extends Paginated<Participant> {
   evento: { id: string; titulo: string; dataHora: string; capacidade: number | null }
+  /** Totais do evento inteiro, independentes da busca e da página. */
+  resumo: { confirmados: number; checkins: number }
+}
+
+/** Resposta do check-in. `jaRealizado` = a pessoa já tinha entrado antes. */
+export interface CheckinResult {
+  inscricaoId: string
+  checkinEm: string
+  jaRealizado: boolean
+  usuario: { id: string; name: string; email: string }
 }
 
 export interface MyRegistrationsParams {
@@ -59,8 +77,20 @@ export function listMyRegistrations(params: MyRegistrationsParams = {}) {
   return http.get<Paginated<MyRegistration>>('/users/me/registrations', { params })
 }
 
-export function listParticipants(eventId: string, params: { page?: number; pageSize?: number } = {}) {
+export function listParticipants(
+  eventId: string,
+  params: { page?: number; pageSize?: number; busca?: string } = {},
+) {
   return http.get<ParticipantsResponse>(`/events/${eventId}/participants`, { params })
+}
+
+/** Check-in pelo código do ingresso (QR ou digitado) ou pelo id da inscrição. */
+export function checkin(eventId: string, dados: { codigo: string } | { inscricaoId: string }) {
+  return http.post<CheckinResult>(`/events/${eventId}/checkin`, dados)
+}
+
+export function undoCheckin(eventId: string, inscricaoId: string) {
+  return http.delete<Omit<CheckinResult, 'jaRealizado'>>(`/events/${eventId}/checkin/${inscricaoId}`)
 }
 
 /**

@@ -42,6 +42,16 @@ export interface EventData {
   comunidade: EventoComunidade | null
   createdAt: string
   updatedAt: string
+  /** Só nas listagens (GET /events e /events/mine): inscritos confirmados e média das avaliações. */
+  inscritos?: number
+  avaliacaoMedia?: number | null
+  totalAvaliacoes?: number
+}
+
+/** Ingresso de quem está logado e inscrito (vai no QR Code da entrada). */
+export interface MeuIngresso {
+  codigoCheckin: string
+  checkinEm: string | null
 }
 
 /**
@@ -53,6 +63,14 @@ export interface EventDetailData extends EventData {
   inscritos: number
   vagasRestantes: number | null
   isRegistered: boolean
+  /** O evento já aconteceu (data no passado). */
+  encerrado: boolean
+  avaliacaoMedia: number | null
+  totalAvaliacoes: number
+  meuIngresso: MeuIngresso | null
+  /** Inscrito em evento que já aconteceu: pode avaliar (ou editar a avaliação). */
+  podeAvaliar: boolean
+  minhaAvaliacao: { nota: number; comentario: string | null } | null
 }
 
 export interface ListEventsParams {
@@ -63,6 +81,8 @@ export interface ListEventsParams {
   search?: string
   dataInicio?: string
   dataFim?: string
+  /** futuros: a partir de agora (mais próximo primeiro); passados: já aconteceram (mais recente primeiro). */
+  periodo?: 'futuros' | 'passados'
 }
 
 export interface ListEventsResponse {
@@ -96,6 +116,11 @@ export type EventFieldIssues = Partial<Record<keyof EventPayload, string[]>>
 
 export function listEvents(params: ListEventsParams = {}) {
   return http.get<ListEventsResponse>('/events', { params })
+}
+
+/** Cidades com evento publicado, para o filtro de local. */
+export function listEventLocations() {
+  return http.get<string[]>('/events/locations')
 }
 
 export function listMyEvents(params: ListEventsParams = {}) {

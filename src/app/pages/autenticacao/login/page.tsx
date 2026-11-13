@@ -11,7 +11,7 @@ import { PasswordField } from '@/components/ui/PasswordField'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/ToastProvider'
 import { useAuth } from '@/contexts/AuthContext'
-import { routes } from '@/lib/routes'
+import { destinoInterno, routes } from '@/lib/routes'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -37,7 +37,9 @@ export default function LoginPage() {
         description: `Bem-vindo(a) de volta, ${data.user.name}.`,
       })
 
-      router.push(routes.eventos.lista)
+      // Volta para onde a pessoa tentou entrar; sem isso, organizador cai no painel.
+      const destino = destinoInterno(new URLSearchParams(window.location.search).get('next'))
+      router.push(destino ?? (data.user.role === 'organizador' ? routes.dashboard : routes.eventos.lista))
     } catch (error) {
       const message =
         axios.isAxiosError<{ message?: unknown }>(error) &&
