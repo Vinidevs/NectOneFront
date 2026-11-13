@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import axios from 'axios'
-import { ArrowLeft, Calendar, Eye, MapPin, Pencil, QrCode, Ticket, Users, UsersRound } from 'lucide-react'
+import { ArrowLeft, Calendar, Eye, MapPin, Navigation, Pencil, QrCode, Ticket, Users, UsersRound } from 'lucide-react'
 import { formatarPreco } from '@/lib/formatters'
 import { capaBackground } from '@/lib/capa'
 import { getEventById, type EventDetailData } from '@/api/events'
@@ -15,6 +15,10 @@ import { EventReviews } from '@/components/eventos/EventReviews'
 import { EventShareActions } from '@/components/eventos/EventShareActions'
 import { TicketModal } from '@/components/eventos/TicketModal'
 import { StarDisplay } from '@/components/ui/StarRating'
+import { SeloEvento } from '@/components/ui/SeloEvento'
+import { MapaPonto } from '@/components/mapa'
+import { distanciaEntre, formatarDistancia, linkComoChegar, useLocalizacao } from '@/lib/geo'
+import { selosDoEvento } from '@/lib/selos'
 import { iniciais } from '@/lib/formatters'
 import { routes } from '@/lib/routes'
 
@@ -42,6 +46,7 @@ export default function EventoDetalhePage() {
   const [event, setEvent] = useState<EventDetailData | null>(null)
   const [status, setStatus] = useState<RequestState>('loading')
   const [ingressoAberto, setIngressoAberto] = useState(false)
+  const { coordenadas } = useLocalizacao()
 
   // A resposta muda conforme quem está logado (isRegistered), então espera a
   // sessão resolver antes de buscar: buscar antes e de novo depois contaria duas
@@ -115,6 +120,10 @@ export default function EventoDetalhePage() {
   }).format(dataObj)
 
   const ehOrganizadorDono = user?.id === event.organizadorId
+  const temMapa = event.latitude !== null && event.longitude !== null
+  const distancia =
+    temMapa && coordenadas ? distanciaEntre(coordenadas, { lat: event.latitude!, lng: event.longitude! }) : null
+  const selos = selosDoEvento(event)
 
   return (
     <div className="mx-auto max-w-3xl px-5 pb-16 pt-10 md:pt-14">
@@ -158,6 +167,13 @@ export default function EventoDetalhePage() {
               )}
             </div>
 
+            {selos.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {selos.map((selo) => (
+                  <SeloEvento key={selo.tipo} selo={selo} />
+                ))}
+              </div>
+            )}
             <h1 className="font-heading text-3xl font-extrabold leading-tight text-nect-white md:text-4xl">
               {event.titulo}
             </h1>
@@ -198,6 +214,9 @@ export default function EventoDetalhePage() {
               <MapPin className="mt-0.5 size-4 shrink-0 text-nect-violet" />
               <span>
                 {event.local}
+                {distancia !== null && (
+                  <span className="ml-1.5 font-semibold text-nect-lilac">· a {formatarDistancia(distancia)} de você</span>
+                )}
                 {event.endereco && (
                   <span className="block text-xs text-nect-gray">{event.endereco}</span>
                 )}
@@ -246,6 +265,33 @@ export default function EventoDetalhePage() {
           </div>
 
           <EventShareActions evento={event} />
+
+          {/* Onde fica */}
+          <div className="overflow-hidden rounded-2xl border border-nect-border">
+            {temMapa && (
+              <div className="relative h-56 md:h-64">
+                <MapaPonto ponto={{ lat: event.latitude!, lng: event.longitude! }} voce={coordenadas} />
+              </div>
+            )}
+            <div className="flex flex-col gap-3 bg-nect-bg/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="flex items-start gap-2 text-sm text-nect-white">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-nect-violet" />
+                <span>
+                  {event.endereco ? `${event.endereco}, ` : ''}
+                  {event.local}
+                </span>
+              </p>
+              <a
+                href={linkComoChegar(event)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-nect-violet px-4 py-2 text-sm font-semibold text-nect-white transition-colors hover:bg-nect-violet/90"
+              >
+                <Navigation className="size-4" />
+                Como chegar
+              </a>
+            </div>
+          </div>
 
           <div>
             <h2 className="font-heading text-sm font-extrabold uppercase tracking-wide text-nect-gray">

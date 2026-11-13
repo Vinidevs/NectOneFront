@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { CheckCircle2, Pencil, QrCode, Star } from 'lucide-react'
+import Link from 'next/link'
+import { CheckCircle2, Hourglass, Pencil, QrCode, Star } from 'lucide-react'
+import { routes } from '@/lib/routes'
 import EventCard from '@/components/ui/EventCard'
 import { StarDisplay } from '@/components/ui/StarRating'
 import type { MyRegistration } from '@/api/registrations'
@@ -43,7 +45,15 @@ export function InscricaoCard({ inscricao }: { inscricao: MyRegistration }) {
           </span>
         )}
 
-        {!encerrado ? (
+        {inscricao.status === 'LISTA_ESPERA' ? (
+          <Link
+            href={routes.eventos.detalhe(evento.id)}
+            className={`${acao} border border-nect-lilac/30 bg-nect-lilac/10 text-nect-white hover:bg-nect-lilac/20`}
+          >
+            <Hourglass className="size-4 text-nect-lilac" />
+            Lista de espera · {inscricao.posicaoNaFila}º lugar
+          </Link>
+        ) : !encerrado ? (
           <button
             type="button"
             onClick={() => setIngressoAberto(true)}

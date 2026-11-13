@@ -1,20 +1,25 @@
 import Link from 'next/link'
-import { ArrowRight, Star, Users } from 'lucide-react'
-import { EventData } from '@/api/events'
+import { ArrowRight, MapPin, Sparkles, Star, Users } from 'lucide-react'
+import type { EventData } from '@/api/events'
 import { routes } from '@/lib/routes'
 import { rotuloPreco } from '@/lib/formatters'
 import { capaBackground } from '@/lib/capa'
+import { formatarDistancia } from '@/lib/geo'
+import { selosDoEvento } from '@/lib/selos'
 import { cn } from '@/lib/utils'
+import { SeloEvento } from './SeloEvento'
 
 interface EventCardProps {
   evento: EventData
   /** Esmaece o card (ex: evento que já aconteceu). */
   apagado?: boolean
+  /** Linha extra no rodapé do card (ex: o motivo de uma recomendação). */
+  motivo?: string | null
 }
 
 const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
 
-export default function EventCard({ evento, apagado }: EventCardProps) {
+export default function EventCard({ evento, apagado, motivo }: EventCardProps) {
   const dataObj = new Date(evento.dataHora)
   const dia = dataObj.getDate().toString().padStart(2, '0')
   const mes = meses[dataObj.getMonth()]
@@ -22,6 +27,7 @@ export default function EventCard({ evento, apagado }: EventCardProps) {
 
   const precoFinal = rotuloPreco(evento)
   const temAvaliacao = evento.avaliacaoMedia !== null && evento.avaliacaoMedia !== undefined
+  const selos = selosDoEvento(evento).slice(0, 2)
 
   return (
     <Link
@@ -31,10 +37,7 @@ export default function EventCard({ evento, apagado }: EventCardProps) {
         apagado && 'opacity-80 hover:opacity-100',
       )}
     >
-      <div
-        className="relative aspect-[2/1] bg-cover bg-center"
-        style={{ backgroundImage: capaBackground(evento.imagemCapa) }}
-      >
+      <div className="relative aspect-[2/1] bg-cover bg-center" style={{ backgroundImage: capaBackground(evento.imagemCapa) }}>
         <span className="absolute left-3 top-3 rounded-full border border-nect-border bg-nect-bg/70 px-3 py-1 text-xs font-semibold text-nect-lilac backdrop-blur">
           {evento.categoria}
         </span>
@@ -45,11 +48,26 @@ export default function EventCard({ evento, apagado }: EventCardProps) {
             <span className="sr-only">de 5, {evento.totalAvaliacoes} avaliações</span>
           </span>
         )}
+        {selos.length > 0 && (
+          <div className="absolute bottom-3 left-3 flex flex-wrap gap-1.5">
+            {selos.map((selo) => (
+              <SeloEvento key={selo.tipo} selo={selo} />
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col p-5">
         <h3 className="line-clamp-2 font-heading text-lg font-bold leading-snug text-nect-white">{evento.titulo}</h3>
-        <p className="mt-1 truncate text-sm text-nect-gray">{evento.local}</p>
+        <p className="mt-1 flex items-center gap-1 truncate text-sm text-nect-gray">
+          <span className="truncate">{evento.local}</span>
+          {evento.distanciaKm != null && (
+            <span className="inline-flex shrink-0 items-center gap-0.5 font-medium text-nect-lilac">
+              <MapPin className="ml-1 size-3.5" />
+              {formatarDistancia(evento.distanciaKm)}
+            </span>
+          )}
+        </p>
 
         <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-nect-gray">
           <span className="rounded-lg border border-nect-border bg-nect-bg px-2 py-1">
@@ -63,6 +81,13 @@ export default function EventCard({ evento, apagado }: EventCardProps) {
             </span>
           )}
         </div>
+
+        {motivo && (
+          <p className="mt-3 flex items-start gap-1.5 text-xs leading-snug text-nect-lilac">
+            <Sparkles className="mt-px size-3.5 shrink-0" />
+            {motivo}
+          </p>
+        )}
 
         <div className="mt-auto flex items-center justify-between pt-5">
           <span className={`text-sm font-semibold ${precoFinal === 'Gratuito' ? 'text-nect-coral' : 'text-nect-white'}`}>

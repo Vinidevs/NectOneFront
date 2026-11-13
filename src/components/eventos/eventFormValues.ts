@@ -25,6 +25,9 @@ export function toPayload(form: EventFormValues): EventPayload {
     tags,
     status: form.status,
     comunidadeId: form.comunidadeId || null,
+    // null nas duas tira o evento do mapa.
+    latitude: form.coordenadas?.lat ?? null,
+    longitude: form.coordenadas?.lng ?? null,
   }
 }
 
@@ -52,5 +55,6 @@ export function toFormValues(event: EventData): EventFormValues {
     capacidade: event.capacidade !== null ? String(event.capacidade) : '',
     status: event.status,
     comunidadeId: event.comunidadeId ?? '',
+    coordenadas: event.latitude !== null && event.longitude !== null ? { lat: event.latitude, lng: event.longitude } : null,
   }
 }

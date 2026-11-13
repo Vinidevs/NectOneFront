@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CalendarX2,
   CheckCircle2,
+  PartyPopper,
   PencilLine,
   Sparkles,
   Star,
@@ -24,6 +25,7 @@ const ICONES: Record<string, { icone: LucideIcon; cor: string }> = {
   avaliar_evento: { icone: Star, cor: 'text-nect-coral' },
   nova_avaliacao: { icone: Star, cor: 'text-nect-coral' },
   checkin: { icone: CheckCircle2, cor: 'text-nect-violet' },
+  vaga_liberada: { icone: PartyPopper, cor: 'text-nect-coral' },
 }
 
 const relativo = new Intl.RelativeTimeFormat('pt-BR', { numeric: 'auto' })

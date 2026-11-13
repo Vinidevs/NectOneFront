@@ -131,3 +131,108 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- Mapas (Leaflet) ----------
+   O Leaflet traz um tema claro; aqui ele entra no escuro da marca. */
+.leaflet-container {
+  background: var(--color-nect-bg);
+  font-family: var(--font-sans);
+}
+
+.leaflet-control-zoom a,
+.leaflet-control-zoom a:hover {
+  background: var(--color-nect-card) !important;
+  color: var(--color-nect-white) !important;
+  border-color: var(--color-nect-border) !important;
+}
+
+.leaflet-bar {
+  border: 1px solid var(--color-nect-border) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+}
+
+.leaflet-control-attribution {
+  background: rgb(17 16 20 / 0.75) !important;
+  color: var(--color-nect-gray) !important;
+  font-size: 10px;
+}
+
+.leaflet-control-attribution a {
+  color: var(--color-nect-lilac) !important;
+}
+
+.leaflet-popup-content-wrapper {
+  background: var(--color-nect-card);
+  color: var(--color-nect-white);
+  border: 1px solid var(--color-nect-border);
+  border-radius: 18px;
+  box-shadow: 0 20px 50px -20px rgb(0 0 0 / 0.9);
+}
+
+.leaflet-popup-content {
+  margin: 0;
+  width: 240px !important;
+}
+
+.leaflet-popup-tip {
+  background: var(--color-nect-card);
+  border: 1px solid var(--color-nect-border);
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+  color: var(--color-nect-gray);
+  top: 6px;
+  right: 6px;
+}
+
+/* Pin dos eventos: gota com o gradiente da marca. */
+.nect-pin {
+  width: 34px;
+  height: 34px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background-image: linear-gradient(135deg, var(--color-nect-violet), var(--color-nect-coral));
+  border: 2px solid var(--color-nect-bg);
+  box-shadow: 0 8px 18px -6px rgb(108 77 246 / 0.9);
+  display: grid;
+  place-items: center;
+  transition: transform 150ms ease;
+}
+
+.nect-pin > span {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--color-nect-white);
+}
+
+.nect-pin--ativo {
+  transform: rotate(-45deg) scale(1.2);
+}
+
+.nect-pin--apagado {
+  filter: grayscale(0.8);
+  opacity: 0.7;
+}
+
+/* Ponto "você está aqui", com onda pulsando. */
+.nect-voce {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--color-nect-lilac);
+  border: 3px solid var(--color-nect-white);
+  box-shadow: 0 0 0 0 rgb(184 168 255 / 0.7);
+  animation: nect-voce-pulso 2s ease-out infinite;
+}
+
+@keyframes nect-voce-pulso {
+  0% { box-shadow: 0 0 0 0 rgb(184 168 255 / 0.7); }
+  100% { box-shadow: 0 0 0 18px rgb(184 168 255 / 0); }
+}
+
+/* A base da Esri é cinza médio; escurece um pouco para casar com o fundo da marca. */
+.leaflet-tile-pane {
+  filter: brightness(0.72) contrast(1.08);
+}

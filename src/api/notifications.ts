@@ -9,6 +9,7 @@ export type NotificationType =
   | 'avaliar_evento'
   | 'checkin'
   | 'nova_avaliacao'
+  | 'vaga_liberada'
 
 export interface NotificationData {
   id: string

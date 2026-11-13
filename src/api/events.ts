@@ -40,12 +40,35 @@ export interface EventData {
   comunidadeId: string | null
   /** Resumo da comunidade (id e nome) quando o evento está vinculado a uma. */
   comunidade: EventoComunidade | null
+  /** Ponto marcado no mapa pelo organizador (null quando não marcou). */
+  latitude: number | null
+  longitude: number | null
   createdAt: string
   updatedAt: string
-  /** Só nas listagens (GET /events e /events/mine): inscritos confirmados e média das avaliações. */
+  /** Só nas listagens (GET /events, /events/mine, /events/recommended). */
   inscritos?: number
+  vagasRestantes?: number | null
+  /** Inscrições dos últimos 7 dias: base do selo "Em alta". */
+  inscricoesRecentes?: number
   avaliacaoMedia?: number | null
   totalAvaliacoes?: number
+  /** Distância até quem busca, quando a busca manda lat/lng e o evento tem coordenadas. */
+  distanciaKm?: number | null
+}
+
+export type TipoMotivoRecomendacao =
+  | 'comunidade'
+  | 'categoria'
+  | 'tag'
+  | 'perto'
+  | 'em_alta'
+  | 'em_breve'
+  | 'ultimas_vagas'
+
+export interface EventoRecomendado extends EventData {
+  score: number
+  /** Por que o evento foi recomendado ("Da comunidade X, que você segue"). */
+  motivo: { tipo: TipoMotivoRecomendacao; texto: string } | null
 }
 
 /** Ingresso de quem está logado e inscrito (vai no QR Code da entrada). */
@@ -70,6 +93,10 @@ export interface EventDetailData extends EventData {
   meuIngresso: MeuIngresso | null
   /** Inscrito em evento que já aconteceu: pode avaliar (ou editar a avaliação). */
   podeAvaliar: boolean
+  /** Pessoas aguardando vaga. */
+  listaDeEspera: number
+  naListaDeEspera: boolean
+  posicaoNaFila: number | null
   minhaAvaliacao: { nota: number; comentario: string | null } | null
 }
 
@@ -83,6 +110,13 @@ export interface ListEventsParams {
   dataFim?: string
   /** futuros: a partir de agora (mais próximo primeiro); passados: já aconteceram (mais recente primeiro). */
   periodo?: 'futuros' | 'passados'
+  lat?: number
+  lng?: number
+  /** Com lat/lng: só eventos até esse raio. */
+  raioKm?: number
+  ordenar?: 'data' | 'distancia' | 'populares'
+  gratuito?: boolean
+  comVagas?: boolean
 }
 
 export interface ListEventsResponse {
@@ -109,6 +143,9 @@ export interface EventPayload {
   status?: EventStatus
   /** null no PUT desvincula o evento da comunidade. */
   comunidadeId?: string | null
+  /** Sempre em par; null nas duas tira o evento do mapa. */
+  latitude?: number | null
+  longitude?: number | null
 }
 
 /** Erros por campo devolvidos pelo backend quando o Zod recusa o payload. */
@@ -116,6 +153,10 @@ export type EventFieldIssues = Partial<Record<keyof EventPayload, string[]>>
 
 export function listEvents(params: ListEventsParams = {}) {
   return http.get<ListEventsResponse>('/events', { params })
+}
+
+export function getRecommendedEvents(params: { lat?: number; lng?: number; limite?: number } = {}) {
+  return http.get<{ personalizado: boolean; data: EventoRecomendado[] }>('/events/recommended', { params })
 }
 
 /** Cidades com evento publicado, para o filtro de local. */

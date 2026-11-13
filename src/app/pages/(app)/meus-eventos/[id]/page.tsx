@@ -426,6 +426,11 @@ function DetalhesEvento({ event }: { event: EventDetailData }) {
           {event.capacidade === null
             ? 'Sem limite de vagas'
             : `${event.capacidade} vagas · ${event.vagasRestantes} restantes`}
+          {event.listaDeEspera > 0 && (
+            <span className="mt-0.5 block text-xs text-nect-lilac">
+              {event.listaDeEspera} {event.listaDeEspera === 1 ? 'pessoa' : 'pessoas'} na lista de espera
+            </span>
+          )}
         </Campo>
         <Campo rotulo="Comunidade">
           {event.comunidade ? (

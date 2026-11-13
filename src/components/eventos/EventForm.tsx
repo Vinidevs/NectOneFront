@@ -9,6 +9,7 @@ import { ImageCropField } from '@/components/ui/ImageCropField'
 import { CAPA_EVENTO } from '@/lib/capa'
 import { routes } from '@/lib/routes'
 import { FormCard, FormField, fieldClasses } from './FormField'
+import { LocalNoMapaField } from './LocalNoMapaField'
 
 export const CATEGORIAS = ['Shows', 'Esportes', 'Cultura', 'Tecnologia', 'Gastronomia'] as const
 
@@ -31,6 +32,8 @@ export interface EventFormValues {
   capacidade: string
   status: EventStatus
   comunidadeId: string
+  /** Ponto no mapa (opcional). */
+  coordenadas: { lat: number; lng: number } | null
 }
 
 export const emptyEventForm: EventFormValues = {
@@ -48,6 +51,7 @@ export const emptyEventForm: EventFormValues = {
   capacidade: '',
   status: 'published',
   comunidadeId: '',
+  coordenadas: null,
 }
 
 type Errors = Partial<Record<keyof EventFormValues, string>>
@@ -328,6 +332,15 @@ export function EventForm({
             onChange={(e) => handleChange('endereco', e.target.value)}
             placeholder="Rua, número, bairro"
             className={fieldClasses(!!errosVisiveis.endereco)}
+          />
+        </FormField>
+
+        <FormField label="Local no mapa (opcional)" htmlFor="mapa">
+          <LocalNoMapaField
+            valor={form.coordenadas}
+            onChange={(coordenadas) => handleChange('coordenadas', coordenadas)}
+            endereco={form.endereco}
+            cidade={form.local}
           />
         </FormField>
 

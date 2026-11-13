@@ -53,7 +53,9 @@ function MinhasInscricoes() {
   const [carregandoMais, setCarregandoMais] = useState(false)
 
   const buscar = useCallback(async (periodo: Periodo, page: number) => {
-    const { data } = await listMyRegistrations({ periodo, page, pageSize: PAGE_SIZE, status: 'confirmada' })
+    // Nos próximos entram também as filas de espera; nos realizados, só quem tinha vaga.
+    const status = periodo === 'futuros' ? 'confirmada,lista_espera' : 'confirmada'
+    const { data } = await listMyRegistrations({ periodo, page, pageSize: PAGE_SIZE, status })
     setGrupos((atual) => ({
       ...atual,
       [periodo]: {

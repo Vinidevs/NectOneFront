@@ -2,7 +2,7 @@ import axios from 'axios'
 import { http } from './http'
 import type { EventData } from './events'
 
-export type RegistrationStatus = 'CONFIRMADA' | 'CANCELADA'
+export type RegistrationStatus = 'CONFIRMADA' | 'CANCELADA' | 'LISTA_ESPERA'
 
 /** Resposta de POST /events/:id/register (201). */
 export interface RegistrationData {
@@ -23,6 +23,8 @@ export interface MyRegistration {
   /** Código do ingresso: vai no QR Code e pode ser digitado na entrada. */
   codigoCheckin: string
   checkinEm: string | null
+  /** Só para quem está na lista de espera (1 = próximo a ser chamado). */
+  posicaoNaFila: number | null
   minhaAvaliacao: { nota: number; comentario: string | null } | null
   podeAvaliar: boolean
   evento: EventData
@@ -61,7 +63,8 @@ export interface CheckinResult {
 export interface MyRegistrationsParams {
   page?: number
   pageSize?: number
-  status?: 'confirmada' | 'cancelada'
+  /** Um status ou vários separados por vírgula ("confirmada,lista_espera"). */
+  status?: string
   periodo?: 'futuros' | 'passados'
 }
 
@@ -71,6 +74,14 @@ export function registerForEvent(eventId: string) {
 
 export function cancelRegistration(eventId: string) {
   return http.delete<void>(`/events/${eventId}/register`)
+}
+
+export function joinWaitlist(eventId: string) {
+  return http.post<RegistrationData & { posicaoNaFila: number }>(`/events/${eventId}/waitlist`)
+}
+
+export function leaveWaitlist(eventId: string) {
+  return http.delete<void>(`/events/${eventId}/waitlist`)
 }
 
 export function listMyRegistrations(params: MyRegistrationsParams = {}) {
