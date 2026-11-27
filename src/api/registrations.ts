@@ -2,7 +2,7 @@ import axios from 'axios'
 import { http } from './http'
 import type { EventData } from './events'
 
-export type RegistrationStatus = 'CONFIRMADA' | 'CANCELADA' | 'LISTA_ESPERA'
+export type RegistrationStatus = 'CONFIRMADA' | 'CANCELADA' | 'LISTA_ESPERA' | 'PENDENTE_PAGAMENTO'
 
 /** Resposta de POST /events/:id/register (201). */
 export interface RegistrationData {
@@ -13,6 +13,8 @@ export interface RegistrationData {
   createdAt: string
   codigoCheckin: string
   checkinEm: string | null
+  /** Evento pago: fatura da Asaas onde a pessoa paga (Pix, cartão ou boleto). */
+  checkoutUrl?: string | null
 }
 
 /** Item de GET /users/me/registrations: a inscrição com o evento completo embutido. */
@@ -23,6 +25,10 @@ export interface MyRegistration {
   /** Código do ingresso: vai no QR Code e pode ser digitado na entrada. */
   codigoCheckin: string
   checkinEm: string | null
+  /** Pagamento pendente: link da fatura da Asaas. */
+  checkoutUrl: string | null
+  /** Valor pago pelo ingresso (eventos pagos). */
+  valorPago: number | null
   /** Só para quem está na lista de espera (1 = próximo a ser chamado). */
   posicaoNaFila: number | null
   minhaAvaliacao: { nota: number; comentario: string | null } | null
@@ -68,8 +74,18 @@ export interface MyRegistrationsParams {
   periodo?: 'futuros' | 'passados'
 }
 
-export function registerForEvent(eventId: string) {
-  return http.post<RegistrationData>(`/events/${eventId}/register`)
+/** `cpf` só é exigido em evento pago, na primeira compra (a Asaas pede para emitir a cobrança). */
+export function registerForEvent(eventId: string, cpf?: string) {
+  return http.post<RegistrationData>(`/events/${eventId}/register`, cpf ? { cpf } : {})
+}
+
+/** O backend recusou a inscrição paga porque falta (ou é inválido) o CPF. */
+export function cpfNecessario(error: unknown): string | null {
+  if (!axios.isAxiosError<{ message?: string; issues?: Record<string, string[]> }>(error)) return null
+  if (error.response?.status !== 400) return null
+  const data = error.response.data
+  const campo = data?.issues?.cpf
+  return campo ? String(data?.message ?? campo[0]) : null
 }
 
 export function cancelRegistration(eventId: string) {

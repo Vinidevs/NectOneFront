@@ -91,6 +91,8 @@ export interface EventDetailData extends EventData {
   avaliacaoMedia: number | null
   totalAvaliacoes: number
   meuIngresso: MeuIngresso | null
+  /** Evento pago com fatura aberta na Asaas (inscrição aguardando pagamento). */
+  pagamentoPendente?: { checkoutUrl: string } | null
   /** Inscrito em evento que já aconteceu: pode avaliar (ou editar a avaliação). */
   podeAvaliar: boolean
   /** Pessoas aguardando vaga. */

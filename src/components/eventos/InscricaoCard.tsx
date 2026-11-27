@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { CheckCircle2, Hourglass, Pencil, QrCode, Star } from 'lucide-react'
+import { CheckCircle2, CreditCard, Hourglass, Pencil, QrCode, Star } from 'lucide-react'
 import { routes } from '@/lib/routes'
 import EventCard from '@/components/ui/EventCard'
 import { StarDisplay } from '@/components/ui/StarRating'
@@ -45,7 +45,15 @@ export function InscricaoCard({ inscricao }: { inscricao: MyRegistration }) {
           </span>
         )}
 
-        {inscricao.status === 'LISTA_ESPERA' ? (
+        {inscricao.status === 'PENDENTE_PAGAMENTO' ? (
+          <a
+            href={inscricao.checkoutUrl ?? routes.eventos.detalhe(evento.id)}
+            className={`${acao} border border-nect-coral/30 bg-nect-coral/10 text-nect-coral hover:bg-nect-coral/20`}
+          >
+            <CreditCard className="size-4" />
+            Pagamento pendente · pagar agora
+          </a>
+        ) : inscricao.status === 'LISTA_ESPERA' ? (
           <Link
             href={routes.eventos.detalhe(evento.id)}
             className={`${acao} border border-nect-lilac/30 bg-nect-lilac/10 text-nect-white hover:bg-nect-lilac/20`}

@@ -2,12 +2,16 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { CalendarX2, CheckCircle2, Hourglass, Loader2, Ticket, UserPlus } from 'lucide-react'
+import { CalendarX2, CheckCircle2, CreditCard, Hourglass, Loader2, Ticket, UserPlus } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/components/ui/ToastProvider'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
+import { Modal } from '@/components/ui/Modal'
+import { TextField } from '@/components/ui/TextField'
+import { formatarPreco } from '@/lib/formatters'
 import {
   cancelRegistration,
+  cpfNecessario,
   getRegistrationErrorMessage,
   joinWaitlist,
   leaveWaitlist,
@@ -18,7 +22,7 @@ import type { EventDetailData } from '@/api/events'
 import { routes } from '@/lib/routes'
 
 export type ResumoInscricao = Pick<EventDetailData, 'isRegistered' | 'vagasRestantes' | 'inscritos'> &
-  Partial<Pick<EventDetailData, 'meuIngresso' | 'naListaDeEspera' | 'posicaoNaFila' | 'listaDeEspera'>>
+  Partial<Pick<EventDetailData, 'meuIngresso' | 'naListaDeEspera' | 'posicaoNaFila' | 'listaDeEspera' | 'pagamentoPendente'>>
 
 interface EventRegistrationButtonProps {
   event: EventDetailData
@@ -35,19 +39,36 @@ export function EventRegistrationButton({ event, onChange }: EventRegistrationBu
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showCancelModal, setShowCancelModal] = useState(false)
+  const [cpfModal, setCpfModal] = useState<{ aberto: boolean; erro?: string }>({ aberto: false })
+  const [cpf, setCpf] = useState('')
 
   const { isRegistered, vagasRestantes, inscritos } = event
+  const pago = !event.gratuito && event.preco !== null && event.preco > 0
 
   // Mexe nas vagas só quando o evento tem capacidade (null = sem limite).
   function ajustarVagas(delta: number) {
     return vagasRestantes === null ? null : Math.max(vagasRestantes + delta, 0)
   }
 
-  async function handleRegister() {
+  async function handleRegister(cpfInformado?: string) {
     setIsSubmitting(true)
 
     try {
-      const { data } = await registerForEvent(event.id)
+      const { data } = await registerForEvent(event.id, cpfInformado)
+
+      // Evento pago: a vaga só é confirmada depois do pagamento na Asaas.
+      if (data.status === 'PENDENTE_PAGAMENTO' && data.checkoutUrl) {
+        setCpfModal({ aberto: false })
+        onChange({ isRegistered: false, inscritos, vagasRestantes, pagamentoPendente: { checkoutUrl: data.checkoutUrl } })
+        addToast({
+          type: 'success',
+          title: 'Pagamento gerado',
+          description: 'Abrindo a página de pagamento. Sua vaga é confirmada assim que o pagamento for aprovado.',
+        })
+        window.location.href = data.checkoutUrl
+        return
+      }
+
       onChange({
         isRegistered: true,
         inscritos: inscritos + 1,
@@ -60,6 +81,13 @@ export function EventRegistrationButton({ event, onChange }: EventRegistrationBu
         description: `Seu ingresso para "${event.titulo}" já está disponível. Enviamos os detalhes para o seu e-mail.`,
       })
     } catch (error) {
+      // Evento pago sem CPF salvo: pede o CPF e tenta de novo.
+      const erroCpf = cpfNecessario(error)
+      if (erroCpf) {
+        setCpfModal({ aberto: true, erro: cpfInformado ? erroCpf : undefined })
+        return
+      }
+
       // 409 diz algo sobre o estado real: sincroniza o botão em vez de só avisar.
       const motivo = registrationFailure(error)
       if (motivo === 'duplicada') onChange({ isRegistered: true, inscritos, vagasRestantes })
@@ -80,11 +108,13 @@ export function EventRegistrationButton({ event, onChange }: EventRegistrationBu
 
     try {
       await cancelRegistration(event.id)
+      const eraPendente = Boolean(event.pagamentoPendente)
       onChange({
         isRegistered: false,
-        inscritos: Math.max(inscritos - 1, 0),
-        vagasRestantes: ajustarVagas(1),
+        inscritos: eraPendente ? inscritos : Math.max(inscritos - 1, 0),
+        vagasRestantes: eraPendente ? vagasRestantes : ajustarVagas(1),
         meuIngresso: null,
+        pagamentoPendente: null,
       })
       setShowCancelModal(false)
       addToast({
@@ -192,6 +222,40 @@ export function EventRegistrationButton({ event, onChange }: EventRegistrationBu
     )
   }
 
+  if (event.pagamentoPendente) {
+    return (
+      <>
+        <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          <a
+            href={event.pagamentoPendente.checkoutUrl}
+            className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform duration-200 hover:-translate-y-px md:w-auto"
+          >
+            <CreditCard className="size-4" />
+            Pagamento pendente · pagar agora
+          </a>
+          <button
+            type="button"
+            onClick={() => setShowCancelModal(true)}
+            className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-nect-border px-5 py-2.5 text-sm font-semibold text-nect-gray transition-colors hover:text-nect-white md:w-auto"
+          >
+            Desistir
+          </button>
+        </div>
+        <ConfirmModal
+          isOpen={showCancelModal}
+          title="Desistir da compra"
+          description="A fatura em aberto será cancelada. Você pode comprar de novo enquanto houver vagas."
+          confirmLabel="Sim, desistir"
+          cancelLabel="Voltar"
+          variant="danger"
+          isLoading={isSubmitting}
+          onConfirm={handleCancel}
+          onCancel={() => setShowCancelModal(false)}
+        />
+      </>
+    )
+  }
+
   if (isRegistered) {
     return (
       <>
@@ -272,28 +336,66 @@ export function EventRegistrationButton({ event, onChange }: EventRegistrationBu
   }
 
   return (
-    <button
-      type="button"
-      onClick={handleRegister}
-      disabled={isSubmitting}
-      className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform duration-200 hover:-translate-y-px active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70 md:w-auto md:self-start"
-    >
-      {isSubmitting ? (
-        <>
-          <Loader2 className="size-4 animate-spin" />
-          Inscrevendo...
-        </>
-      ) : (
-        <>
-          <Ticket className="size-4" />
-          Inscrever-se
-          {vagasRestantes !== null && (
-            <span className="ml-1 rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold">
-              {vagasRestantes} vaga{vagasRestantes !== 1 ? 's' : ''}
-            </span>
-          )}
-        </>
-      )}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => handleRegister()}
+        disabled={isSubmitting}
+        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-nect-white shadow-lg shadow-nect-violet/20 transition-transform duration-200 hover:-translate-y-px active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70 md:w-auto md:self-start"
+      >
+        {isSubmitting ? (
+          <>
+            <Loader2 className="size-4 animate-spin" />
+            {pago ? 'Gerando pagamento...' : 'Inscrevendo...'}
+          </>
+        ) : (
+          <>
+            {pago ? <CreditCard className="size-4" /> : <Ticket className="size-4" />}
+            {pago ? 'Comprar ingresso' : 'Inscrever-se'}
+            {vagasRestantes !== null && (
+              <span className="ml-1 rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold">
+                {vagasRestantes} vaga{vagasRestantes !== 1 ? 's' : ''}
+              </span>
+            )}
+          </>
+        )}
+      </button>
+
+      <Modal
+        isOpen={cpfModal.aberto}
+        title="Informe seu CPF"
+        description="A Asaas, nossa parceira de pagamentos, precisa do CPF para emitir a cobrança. Pedimos só na primeira compra."
+        onClose={() => setCpfModal({ aberto: false })}
+        className="max-w-md"
+      >
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void handleRegister(cpf)
+          }}
+        >
+          <TextField
+            label="CPF"
+            name="cpf"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="000.000.000-00"
+            value={cpf}
+            onChange={(e) => setCpf(e.target.value.replace(/[^\d.-]/g, '').slice(0, 14))}
+            error={cpfModal.erro}
+            autoFocus
+          />
+          <button
+            type="submit"
+            disabled={isSubmitting || cpf.replace(/\D/g, '').length !== 11}
+            className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-gradient px-6 py-3 text-sm font-semibold text-nect-white disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSubmitting ? <Loader2 className="size-4 animate-spin" /> : <CreditCard className="size-4" />}
+            Ir para o pagamento · {formatarPreco(event.preco)}
+          </button>
+        </form>
+      </Modal>
+    </>
   )
 }

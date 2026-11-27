@@ -245,7 +245,7 @@ export function ParticipantesLista({ eventoId, eventoTitulo }: { eventoId: strin
             ))}
           </ul>
 
-          <div className="hidden overflow-hidden rounded-2xl border border-nect-border bg-nect-card/70 md:block">
+          <div className="hidden overflow-x-auto rounded-2xl border border-nect-border bg-nect-card/70 md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-nect-border bg-nect-bg/60 text-xs uppercase tracking-wide text-nect-gray">
                 <tr>
