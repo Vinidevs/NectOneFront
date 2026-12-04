@@ -2,7 +2,7 @@
 
 Front-end da plataforma NectOne (organização e descoberta de eventos e comunidades).
 
-> Este repositório contém apenas a **configuração inicial** do projeto (build, roteamento, estilo, cliente HTTP e padrão de componentização). As telas do produto (Autenticação, Eventos, Inscrições, Comunidades, Dashboard) ainda serão implementadas nos próximos sprints.
+Telas implementadas: autenticação, vitrine e detalhe de eventos, inscrições com ingresso em QR Code, gestão do evento com check-in, comunidades, notificações e painel do organizador (ver [Funcionalidades](#funcionalidades)).
 
 ## Stack e versões
 
@@ -51,7 +51,7 @@ Componentes de `ui/` são genéricos e reutilizáveis entre páginas; componente
 
 ### Pré-requisitos
 - Node.js 24+
-- Back rodando (ver `../Back/README.md`) para consumir a API
+- Back rodando (ver `../back/README.md`) para consumir a API
 
 ### 1. Instalar dependências
 ```bash
@@ -77,6 +77,24 @@ npm run start       # serve o build de produção localmente
 npm run lint        # roda o oxlint
 npm run format       # formata com Prettier
 ```
+
+### Rodando back e front juntos
+1. Suba o back primeiro (`npm run dev` na pasta `back`, porta 3333).
+2. Depois rode o front (`npm run dev` aqui, porta 3000).
+3. Para entrar com dados prontos, rode o seed do back (`npm run prisma:seed`) e use `criador@nectone.com` (organizador) ou `cliente@nectone.com` (participante), senha `Nect@2026`.
+
+## Docker
+
+O `Dockerfile` gera a imagem de produção a partir do build `standalone` do Next.js (porta 3000, usuário sem root). Como `NEXT_PUBLIC_API_URL` entra no bundle na hora do build, ela é passada como argumento de build, não como variável de ambiente do container:
+
+```bash
+docker build --build-arg NEXT_PUBLIC_API_URL=http://localhost:3333 -t nectone-front .
+docker run -p 3000:3000 nectone-front
+```
+
+Trocar o endereço da API exige gerar a imagem de novo.
+
+Em produção, o front roda junto com back, Postgres, MinIO e Caddy (HTTPS) num Docker Compose. O `docker-compose.yml`, o `Caddyfile` e o `deploy.sh` ficam na pasta `deploy/` da raiz do projeto, fora deste repositório.
 
 ## Funcionalidades
 
